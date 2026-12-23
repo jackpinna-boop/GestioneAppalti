@@ -313,6 +313,33 @@ export const tests = [
     expect(log.writes.some((w) => w.method === 'DELETE' && w.table === 'impianti_manutentivi'), 'Presidio non eliminato')
   }),
 
+  t('F6 matricole di estintori e idranti: inserimento dalle due sezioni e ricerca', async ({ page, base, expect }) => {
+    const log = await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
+    const detail = page.locator('.system-detail')
+    const dlg = page.getByRole('dialog')
+    for (const hash of ['antincendio', 'manutenzioni/' + edifici[2].id]) {
+      log.writes.length = 0
+      await open(page, base, hash)
+      await page.locator('.system-browser-items button').filter({ hasText: 'Estintori piano terra' }).click()
+      await detail.getByText(/EST-0452/).first().waitFor({ state: 'attached' })
+      await detail.getByRole('button', { name: 'Modifica' }).click()
+      await dlg.getByLabel('Matricola 2', { exact: true }).waitFor()
+      await dlg.getByRole('button', { name: 'Rimuovi riga 1' }).click()
+      await dlg.getByRole('button', { name: 'Aggiungi matricola' }).click()
+      await dlg.getByLabel('Matricola 2', { exact: true }).fill(' EST-0999 ')
+      await dlg.getByRole('button', { name: 'Aggiungi matricola' }).click()
+      await dlg.getByRole('button', { name: 'Salva modifiche' }).click()
+      await dlg.waitFor({ state: 'detached' })
+      const saved = log.writes.filter((w) => w.table === 'valori_attributi_impianto').map((w) => JSON.parse(w.body).valore)
+      expect(saved.includes('EST-0452\tAula 3\nEST-0999\t'), `Matricole non salvate da ${hash}: ${JSON.stringify(saved)}`)
+    }
+    await open(page, base, 'antincendio')
+    await page.locator('.system-browser-items button').first().waitFor()
+    await page.getByLabel('Cerca').fill('est-0452')
+    await detail.getByRole('heading', { name: 'Estintori piano terra' }).waitFor()
+    expect(await page.locator('.system-browser-items button').count() === 1, 'Ricerca per matricola non applicata')
+  }),
+
   t('F3 privilegi antincendio: valgono in entrambe le sezioni, separati dagli altri impianti', async ({ page, base, expect }) => {
     const names = async () => (await page.locator('.system-detail-actions button').allInnerTexts()).map((x) => x.trim())
     // Tecnico con gli impianti in modifica ma i presìdi in sola lettura.

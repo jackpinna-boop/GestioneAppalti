@@ -48,6 +48,9 @@ from (values
   ('ANTINCENDIO_ESTINTORI','MODELLO_ESTINTORE','Modello','select',null,50,'["Portatile","Carrellato"]'),
   ('ANTINCENDIO_ESTINTORI','DATA_ULTIMA_REVISIONE','Ultima revisione','date',null,60,null),
   ('ANTINCENDIO_ESTINTORI','DATA_PROSSIMA_REVISIONE','Prossima revisione','date',null,70,null),
+  -- Una riga per elemento: matricola, tabulazione, posizione (src/lib/antincendio.ts).
+  ('ANTINCENDIO_ESTINTORI','ELENCO_MATRICOLE','Matricole degli estintori','text',null,80,null),
+  ('ANTINCENDIO_NASPI_IDRANTI','ELENCO_MATRICOLE','Matricole di naspi e idranti','text',null,60,null),
   ('ANTINCENDIO_NASPI_IDRANTI','TIPO_EROGATORE','Tipo','select',null,20,'["Naspo DN 20","Naspo DN 25","Idrante a muro UNI 45","Idrante UNI 70","Idrante soprasuolo","Idrante sottosuolo","Attacco motopompa"]'),
   ('ANTINCENDIO_NASPI_IDRANTI','LUNGHEZZA_TUBAZIONE','Lunghezza tubazione','number','m',30,null),
   ('ANTINCENDIO_NASPI_IDRANTI','PRESSIONE_RILEVATA','Pressione rilevata','number','bar',40,null),

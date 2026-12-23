@@ -5,7 +5,7 @@ import { Empty } from '../ui'
 import type { Deadline } from '../lib/energia'
 import { DueBadge } from './SystemsTab'
 
-const KINDS = { manutenzione: 'Manutenzione', legge: 'Obbligo di legge', contratto: 'Contratto', incentivo: 'Incentivo' }
+const KINDS = { manutenzione: 'Manutenzione', legge: 'Obbligo normativo', contratto: 'Contratto', incentivo: 'Incentivo' }
 
 /** Tutte le scadenze energetiche e, a parte, i dati che mancano per calcolarle. */
 export default function DeadlinesTab({ rows, buildingName, openSystem }: { rows: Deadline[]; buildingName: (id: string) => string; openSystem: (id: string) => void }) {

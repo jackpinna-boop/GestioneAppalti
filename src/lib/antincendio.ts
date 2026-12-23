@@ -15,3 +15,15 @@ export function daysUntil(value: string | null | undefined): number | null {
   const now = new Date()
   return Math.round((Date.parse(value.slice(0, 10)) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / DAY)
 }
+
+/** Caratteristica con le matricole dei singoli estintori o idranti di un presidio. */
+export const SERIALS_CODE = 'ELENCO_MATRICOLE'
+export type SerialRow = { matricola: string; posizione: string }
+
+// Il valore salvato ha una riga per elemento: matricola, tabulazione, posizione.
+export const parseSerials = (value: string | null | undefined): SerialRow[] =>
+  value ? value.split('\n').map((line) => { const [matricola, ...rest] = line.split('\t'); return { matricola, posizione: rest.join(' ') } }) : []
+export const formatSerials = (rows: SerialRow[]): string => rows.map((r) => r.matricola + '\t' + r.posizione).join('\n')
+/** Elenco da salvare: senza spazi superflui e senza righe vuote. */
+export const cleanSerials = (value: string): string =>
+  formatSerials(parseSerials(value).map((r) => ({ matricola: r.matricola.trim(), posizione: r.posizione.trim() })).filter((r) => r.matricola || r.posizione))

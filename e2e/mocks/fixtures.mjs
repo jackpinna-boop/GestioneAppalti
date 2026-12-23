@@ -30,16 +30,18 @@ export const tipologie_impianto = [
   ['POMPA_DI_CALORE', 'Pompa di calore', 'Climatizzazione', 42], ['MESSA_A_TERRA', 'Impianti di messa a terra', 'Elettrico', 55], ['ANTINCENDIO_NASPI_IDRANTI', 'Impianti Antincendio - Naspi e idranti', 'Antincendio', 60], ['ANTINCENDIO_ESTINTORI', 'Impianti Antincendio - Estintori', 'Antincendio', 58], ['GENERICO', 'Impianto generico', 'Altro', 120],
 ].map(([codice, denominazione, categoria, ordinamento], i) => ({ id: `00000000-0000-4000-8000-0000000c00${10 + i}`, ente_id: ENTE_ID, codice, denominazione, categoria, descrizione: null, icona: null, colore: null, attivo: true, ordinamento, gestione_manutenzione: true, gestione_scadenze: true, gestione_documenti: true, gestione_alert: true, ambito_energia: ['TERMICO', 'FOTOVOLTAICO', 'POMPA_DI_CALORE'].includes(codice), created_at: ts, updated_at: ts }))
 
-const attr = (n, codiceTipologia, codice, denominazione, tipo, unita = null, opzioni = null) => ({ id: `00000000-0000-4000-8000-0000000ca00${n}`, tipologia_id: tipologie_impianto.find((t) => t.codice === codiceTipologia).id, codice, denominazione, tipo, unita, obbligatorio: false, ordine: n * 10, opzioni, attivo: true, created_at: ts, updated_at: ts })
+const attr = (n, codiceTipologia, codice, denominazione, tipo, unita = null, opzioni = null) => ({ id: `00000000-0000-4000-8000-0000000ca${String(n).padStart(3, '0')}`, tipologia_id: tipologie_impianto.find((t) => t.codice === codiceTipologia).id, codice, denominazione, tipo, unita, obbligatorio: false, ordine: n * 10, opzioni, attivo: true, created_at: ts, updated_at: ts })
 export const attributi_tipologia_impianto = [
   attr(1, 'ANTINCENDIO_ESTINTORI', 'NUMERO_ESTINTORI', 'Numero di estintori', 'number', 'n.'),
   attr(2, 'ANTINCENDIO_ESTINTORI', 'AGENTE_ESTINGUENTE', 'Agente estinguente', 'select', null, ['Polvere', 'CO2']),
   attr(3, 'ANTINCENDIO_NASPI_IDRANTI', 'LUNGHEZZA_TUBAZIONE', 'Lunghezza tubazione', 'number', 'm'),
-  attr(4, 'FOTOVOLTAICO', 'POTENZA_INSTALLATA', 'Potenza installata', 'number', 'kW'),
-  attr(5, 'FOTOVOLTAICO', 'TIPO_SPI', 'Protezione di interfaccia', 'select', null, ['Relè esterno (bassa tensione)', 'Integrata nell\'inverter (bassa tensione)', 'Media tensione']),
-  attr(6, 'FOTOVOLTAICO', 'DATA_ULTIMA_VERIFICA_SPI', 'Ultima verifica protezione di interfaccia', 'date'),
-  attr(7, 'TERMICO', 'COMBUSTIBILE', 'Combustibile', 'select', null, ['Gas naturale', 'GPL', 'Gasolio']),
-  attr(8, 'TERMICO', 'DATA_ULTIMO_CONTROLLO_EFFICIENZA', 'Ultimo controllo di efficienza', 'date'),
+  attr(4, 'ANTINCENDIO_ESTINTORI', 'ELENCO_MATRICOLE', 'Matricole degli estintori', 'text'),
+  attr(5, 'ANTINCENDIO_NASPI_IDRANTI', 'ELENCO_MATRICOLE', 'Matricole di naspi e idranti', 'text'),
+  attr(6, 'FOTOVOLTAICO', 'POTENZA_INSTALLATA', 'Potenza installata', 'number', 'kW'),
+  attr(7, 'FOTOVOLTAICO', 'TIPO_SPI', 'Protezione di interfaccia', 'select', null, ['Relè esterno (bassa tensione)', 'Integrata nell\'inverter (bassa tensione)', 'Media tensione']),
+  attr(8, 'FOTOVOLTAICO', 'DATA_ULTIMA_VERIFICA_SPI', 'Ultima verifica protezione di interfaccia', 'date'),
+  attr(9, 'TERMICO', 'COMBUSTIBILE', 'Combustibile', 'select', null, ['Gas naturale', 'GPL', 'Gasolio']),
+  attr(10, 'TERMICO', 'DATA_ULTIMO_CONTROLLO_EFFICIENZA', 'Ultimo controllo di efficienza', 'date'),
 ]
 
 const I = (n) => `00000000-0000-4000-8000-0000000d00${String(n).padStart(2, '0')}`
@@ -57,7 +59,8 @@ export const impianti_manutentivi = [
 ]
 export const valori_attributi_impianto = [
   { id: '00000000-0000-4000-8000-0000000cb001', impianto_id: I(7), attributo_id: attributi_tipologia_impianto[0].id, valore: '12', created_at: ts, updated_at: ts },
-  ...[[4, 3, '20'], [4, 4, 'Relè esterno (bassa tensione)'], [4, 5, '2020-04-10'], [1, 6, 'Gas naturale']].map(([impianto, attributo, valore], i) => ({ id: `00000000-0000-4000-8000-0000000cb01${i}`, impianto_id: I(impianto), attributo_id: attributi_tipologia_impianto[attributo].id, valore, created_at: ts, updated_at: ts })),
+  { id: '00000000-0000-4000-8000-0000000cb002', impianto_id: I(7), attributo_id: attributi_tipologia_impianto[3].id, valore: 'EST-0451\tIngresso\nEST-0452\tAula 3', created_at: ts, updated_at: ts },
+  ...[[4, 5, '20'], [4, 6, 'Relè esterno (bassa tensione)'], [4, 7, '2020-04-10'], [1, 8, 'Gas naturale']].map(([impianto, attributo, valore], i) => ({ id: `00000000-0000-4000-8000-0000000cb01${i}`, impianto_id: I(impianto), attributo_id: attributi_tipologia_impianto[attributo].id, valore, created_at: ts, updated_at: ts })),
 ]
 export const impianti_termici_matricole = [
   { id: '00000000-0000-4000-8000-0000000cc001', impianto_id: I(1), matricola_inail: 'INAIL-DEMO-1', potenza_kw: 116, vigente: true, tipo_matricola: 'vigente', note: null, created_at: ts, updated_at: ts },
