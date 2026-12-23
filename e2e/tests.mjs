@@ -1,7 +1,7 @@
 // Definizione dei test E2E. Ogni test riceve { page, base, expect, notes }.
 // Il runner (run.mjs) fa fallire il test in presenza di pageerror o errori di console.
 
-import { installSupabaseMock, USERS } from './mocks/supabase.mjs'
+import { installSupabaseMock, STORAGE_KEY, USERS } from './mocks/supabase.mjs'
 import { ROLE_MATRIX, interventi, edifici } from './mocks/fixtures.mjs'
 
 const PASSWORD = 'Password-Demo-1'
@@ -519,5 +519,67 @@ export const tests = [
     const call = log.functions.find((b) => b.action === 'mfa_reset')
     expect(call && call.user_id === USERS.tecnico.id && !call.scuola_id, 'mfa_reset non invocata correttamente: ' + JSON.stringify(call))
     await page.getByText(/Verifica in due passaggi azzerata/).waitFor()
+  }),
+
+  // ---------------- D. Cancellazioni con password ----------------
+  t('D1 cancellazione: password obbligatoria, errata rifiutata, corretta accettata', async ({ page, base, expect }) => {
+    const log = await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
+    await open(page, base, 'edifici')
+    const token = () => page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)
+    const before = await token()
+    const deletes = () => log.writes.filter((w) => w.method === 'DELETE')
+    const dlg = page.getByRole('dialog', { name: 'Conferma cancellazione' })
+    const openDialog = async () => { await page.getByRole('button', { name: 'Elimina edificio' }).first().click(); await dlg.waitFor() }
+
+    await openDialog()
+    const submit = dlg.getByRole('button', { name: 'Conferma cancellazione' })
+    expect(await submit.isDisabled(), 'Senza password la conferma deve essere disabilitata')
+    await dlg.getByRole('button', { name: 'Annulla' }).click()
+    await dlg.waitFor({ state: 'detached' })
+    await settle(page)
+    expect(!deletes().length, 'Annullando non si deve cancellare nulla')
+
+    await openDialog()
+    await dlg.locator('input[type=password]').fill('password-sbagliata')
+    await submit.click()
+    await dlg.getByText('Password non corretta.').waitFor()
+    expect(!deletes().length, 'Con password errata non si deve cancellare nulla')
+
+    await dlg.locator('input[type=password]').fill(PASSWORD)
+    await submit.click()
+    await dlg.waitFor({ state: 'detached' })
+    await page.getByText('Edificio eliminato correttamente.').waitFor()
+    expect(deletes().length === 1 && deletes()[0].table === 'edifici', 'Attesa una sola cancellazione su edifici: ' + JSON.stringify(deletes()))
+    expect(await token() === before, 'La verifica della password non deve sostituire la sessione in uso')
+    expect(log.calls.filter((c) => c.path.startsWith('/auth/v1/logout')).every((c) => c.path.includes('scope=local')), 'Va chiusa solo la sessione temporanea')
+
+    await openDialog()
+    expect(await dlg.locator('input[type=password]').inputValue() === '', 'La password va richiesta di nuovo a ogni cancellazione')
+  }),
+
+  t('D2 cancellazione: password richiesta per lavori, richieste e utenti', async ({ page, base, expect }) => {
+    const log = await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
+    const dlg = page.getByRole('dialog', { name: 'Conferma cancellazione' })
+    const removed = () => log.writes.filter((w) => w.method === 'DELETE').map((w) => w.table)
+    const confirm = async (button) => {
+      const count = removed().length + log.functions.filter((b) => b.action === 'delete').length
+      await button.click()
+      await dlg.waitFor()
+      expect(removed().length + log.functions.filter((b) => b.action === 'delete').length === count, 'Cancellazione eseguita prima della password')
+      await dlg.locator('input[type=password]').fill(PASSWORD)
+      await dlg.locator('input[type=password]').press('Enter')
+      await dlg.waitFor({ state: 'detached' })
+      await settle(page)
+    }
+    await open(page, base, 'interventi')
+    await confirm(page.locator('main.main').getByRole('button', { name: 'Elimina', exact: true }).first())
+    expect(removed().includes('interventi'), 'Intervento non cancellato')
+    await open(page, base, 'richieste')
+    await confirm(page.locator('main.main').getByRole('button', { name: 'Elimina', exact: true }).first())
+    expect(removed().includes('richieste_intervento'), 'Richiesta non cancellata')
+    await open(page, base, 'amministrazione')
+    await page.locator('#admin-accessi .admin-section-header').click()
+    await confirm(page.locator('#admin-utenti tr', { hasText: USERS.tecnico.email }).getByTitle('Elimina utente'))
+    expect(log.functions.some((b) => b.action === 'delete' && b.user_id === USERS.tecnico.id), 'Utente non cancellato')
   }),
 ]

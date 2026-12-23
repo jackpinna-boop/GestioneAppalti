@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import ErrorBoundary from './ErrorBoundary'
 import Notifications from './Notifications'
+import ConfirmDeleteHost from './ConfirmDelete'
 import './styles.css'
 import { installPageTitle } from './lib/pageTitle'
 
@@ -14,6 +15,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <Suspense fallback={<div className="loading-screen" role="status">Caricamento…</div>}>
         <App />
       </Suspense>
+      <ConfirmDeleteHost />
       <Notifications />
     </ErrorBoundary>
   </React.StrictMode>
