@@ -3,6 +3,7 @@ import {Building2,Plus,Save,Trash2,Users,Pencil,UserPlus,X,ShieldCheck} from 'lu
 import {FunctionsHttpError} from '@supabase/supabase-js'
 import {supabase} from './lib/supabase'
 import {useDialog} from './Modal'
+import { confirmDelete } from './ConfirmDelete'
 
 type Props={access:any[]}
 type SchoolUser={id:string;scuola_id:string;user_id:string;ruolo:string;attivo:boolean;data_inizio:string;data_fine:string|null}
@@ -144,7 +145,7 @@ export default function SchoolAdminPanel({access}:Props){
 
  const deleteSchool=async()=>{
    if(!selected)return
-   if(!confirm(`Cancellare l’istituto "${selected.denominazione}" e tutte le associazioni scolastiche? Gli account utente non verranno cancellati.`))return
+   if(!await confirmDelete(`Cancellare l’istituto "${selected.denominazione}" e tutte le associazioni scolastiche? Gli account utente non verranno cancellati.`))return
    const {data:users,error:usersError}=await supabase.from('scuola_utenti').select('id,user_id').eq('scuola_id',selected.id)
    if(usersError){setMessage(usersError.message);return}
    const rows=users||[], ids=rows.map((x:any)=>x.id), userIds=rows.map((x:any)=>x.user_id)
@@ -186,7 +187,7 @@ export default function SchoolAdminPanel({access}:Props){
  const removeBuilding=async(buildingId:string)=>{
    if(!selected)return
    const name=buildingName(buildingId)
-   if(!confirm(`Rimuovere "${name}" dagli edifici associati all’istituto? Gli utenti non potranno più operare su questo edificio.`))return
+   if(!await confirmDelete(`Rimuovere "${name}" dagli edifici associati all’istituto? Gli utenti non potranno più operare su questo edificio.`))return
    const users=schoolUsers.map(u=>u.id)
    if(users.length){
      const r=await supabase.from('scuola_utenti_edifici').delete().in('scuola_utente_id',users).eq('edificio_id',buildingId)
@@ -252,7 +253,7 @@ export default function SchoolAdminPanel({access}:Props){
 
  const removeSchoolUser=async(u:SchoolUser)=>{
    const profile=managedUsers.find(x=>x.id===u.user_id)
-   if(!confirm(`Rimuovere "${profile?[profile.cognome,profile.nome].filter(Boolean).join(' ')||profile.email:'utente'}" dall’istituto? L’account globale non verrà cancellato.`))return
+   if(!await confirmDelete(`Rimuovere "${profile?[profile.cognome,profile.nome].filter(Boolean).join(' ')||profile.email:'utente'}" dall’istituto? L’account globale non verrà cancellato.`))return
    const r1=await supabase.from('scuola_utenti_edifici').delete().eq('scuola_utente_id',u.id)
    if(r1.error){setMessage(r1.error.message);return}
    const r2=await supabase.from('scuola_utenti').delete().eq('id',u.id)

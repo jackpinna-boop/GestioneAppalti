@@ -9,7 +9,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   e2e:
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 non supporta Ubuntu 26.04, ora usata da ubuntu-latest.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       # Supabase è interamente simulato dai mock in e2e/mocks: l'URL deve restare questo.

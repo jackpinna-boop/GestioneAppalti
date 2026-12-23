@@ -3,6 +3,7 @@ import { Building2, Trash2 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { notify } from './Notifications'
 import { roleLabel } from './lib/labels'
+import { confirmDelete } from './ConfirmDelete'
 
 type UserRow = { id: string; nome?: string; cognome?: string; email?: string; roles?: { ente_id: string; ruolo: string }[] }
 type BuildingRow = { id: string; codice_edificio?: string | null; denominazione: string }
@@ -78,7 +79,7 @@ export default function BuildingPermissionsPanel({ enteId, users, buildings }: {
 
   async function remove(r: PermRow) {
     const label = r.all_buildings ? 'tutti gli edifici' : buildingName(r.edificio_id)
-    if (!confirm(`Rimuovere il permesso su ${label}?`)) return
+    if (!await confirmDelete(`Rimuovere il permesso su ${label}?`)) return
     const { error } = await supabase.from('edifici_permessi').delete().eq('id', r.id)
     if (error) { notify('Rimozione non riuscita: ' + error.message, 'error'); return }
     notify('Permesso rimosso.', 'success')
