@@ -57,7 +57,7 @@ già presente in `localStorage`), `mfa` (`aal2` | `enroll` | `challenge`), `inac
 | Area | Test |
 |---|---|
 | A. Accesso | A1 credenziali errate · A2 utente senza ruoli non entra · A3 messaggio per utente senza ruoli · A4 informativa privacy · A5 registrazione MFA · A6 login + verifica MFA · A7 uscita dalla schermata MFA |
-| Gestionale superadmin | B1 tutte le voci di menu · B2 dashboard · B3 edifici e fascicolo · B4 scheda intervento e schede · B5 richieste e notifiche · B6 amministrazione · B7 configurazione dashboard reale |
+| Gestionale superadmin | B1 tutte le voci di menu · B2 dashboard · B3 edifici e fascicolo · B4 scheda intervento e schede · B5 richieste e notifiche · B6 amministrazione · B7 configurazione dashboard reale · B12 impianti: elenco, scheda, filtri e cambio edificio |
 | Delegati e verifica in due passaggi | E5 dirigente: sezione Delegati e aggiunta con password temporanea · E6 dirigente: sospensione, revoca, azzeramento MFA del delegato · E7 il delegato non vede la sezione · B8 amministrazione: azzeramento MFA di un utente (non del proprio) |
 | Ruoli | C1 consultatore: menu e nessun comando di modifica · C2 URL non autorizzati · C3 scheda intervento in sola lettura · C4 manutentore · C5 tecnico |
 | D. Cancellazioni | D1 password obbligatoria, errata e corretta, sessione invariata · D2 lavori, richieste e utenti |

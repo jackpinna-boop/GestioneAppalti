@@ -201,6 +201,31 @@ export const tests = [
     for (const tab of await page.locator('main.main .tabs button, main.main [role=tab]').all()) { await tab.click(); await settle(page) }
   }),
 
+  t('B12 superadmin: impianti in elenco e scheda affiancati, filtri e cambio edificio', async ({ page, base, expect }) => {
+    await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
+    await open(page, base, 'manutenzioni/' + edifici[0].id)
+    const items = page.locator('.system-browser-items button')
+    const detail = page.locator('.system-detail')
+    await items.first().waitFor()
+    expect(await items.count() === 3, 'Attesi 3 impianti nell\'elenco')
+    await page.getByRole('heading', { name: '3 impianti presenti' }).waitFor()
+    expect(/Elettrico\s*2/.test(await page.locator('.system-browser-summary').innerText()), 'Riepilogo per categoria errato')
+    await items.filter({ hasText: 'Centrale termica' }).click()
+    await detail.getByRole('heading', { name: 'Centrale termica' }).waitFor()
+    await detail.getByText('Manutenzione periodica semestrale della centrale termica').waitFor()
+    await page.getByLabel('Categoria').selectOption('Elettrico')
+    expect(await items.count() === 2, 'Filtro per categoria non applicato')
+    await detail.getByRole('heading', { name: 'Impianto di terra' }).waitFor()
+    await page.getByLabel('Cerca impianto o ubicazione').fill('inesistente')
+    await page.getByText('Nessun impianto trovato').waitFor()
+    await page.getByRole('button', { name: 'Azzera filtri' }).click()
+    expect(await items.count() === 3, 'Azzera filtri non ripristina l\'elenco')
+    await page.getByRole('button', { name: 'Cambia edificio' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: new RegExp(edifici[1].codice_edificio) }).click()
+    await detail.getByRole('heading', { name: 'Rete idranti' }).waitFor()
+    expect(await items.count() === 2, 'Cambio edificio non applicato')
+  }),
+
   t('B4 superadmin: elenco e scheda intervento con tutte le schede', async ({ page, base, expect }) => {
     await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
     await open(page, base, 'interventi')
