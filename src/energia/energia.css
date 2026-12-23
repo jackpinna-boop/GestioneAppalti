@@ -1,0 +1,55 @@
+.energy-month{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+.energy-hint{font-size:12px;font-weight:400;color:var(--psi-muted)}
+.energy-section{padding:18px;margin-bottom:18px}
+.energy-section.table-card{padding:0}
+.energy-section.table-card>.card-head{padding:18px 18px 10px}
+.energy-section .card-head{flex-wrap:wrap;gap:12px}
+.energy-section .card-head .page-actions{margin:0}
+.energy-warning{margin:0 0 18px;padding:12px 14px;border:1px solid #ead9ae;border-radius:10px;background:#fdf7e6;color:#5f4300;font-size:13px}
+.energy-warning.inline{margin:0 18px 14px}
+.energy-year{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--psi-muted)}
+.energy-year select{height:38px;border:1px solid #cfdde3;border-radius:9px;padding:0 8px;background:#fff;color:var(--psi-text)}
+.energy-partial{color:#6e4a00;font-weight:700}
+.energy-more{padding:12px 18px;font-size:13px;color:var(--psi-muted)}
+
+.energy-chart{margin:16px 0 0}
+.energy-plot{position:relative;height:220px;margin-left:64px}
+.energy-grid{position:absolute;left:0;right:0;border-top:1px solid #e3eaed}
+.energy-grid i{position:absolute;right:100%;top:0;transform:translateY(-50%);padding-right:10px;font-style:normal;font-size:12px;color:var(--psi-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.energy-bars{position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,1fr);gap:2px}
+.energy-bars button{position:relative;display:flex;align-items:flex-end;justify-content:center;padding:0;border:0;background:transparent;cursor:default}
+.energy-bars button>span{width:min(24px,80%);border-radius:4px 4px 0 0;background:var(--psi-blue)}
+.energy-bars button:hover>span,.energy-bars button:focus-visible>span{background:var(--psi-navy)}
+.energy-bars button:focus-visible{outline:2px solid var(--psi-cyan);outline-offset:-2px;border-radius:4px}
+.energy-bars em{position:absolute;left:50%;transform:translateX(-50%);z-index:2;padding:7px 10px;border-radius:8px;background:var(--psi-navy);color:#fff;font-style:normal;font-size:12px;white-space:nowrap;pointer-events:none}
+.energy-bars button:first-child em{left:0;transform:none}
+.energy-bars button:last-child em{left:auto;right:0;transform:none}
+.energy-bars em b{display:block;font-size:13px}
+.energy-months{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin:8px 0 0 64px;text-align:center;font-size:12px;color:var(--psi-muted)}
+.energy-chart details{margin-top:14px;font-size:13px}
+.energy-chart summary{cursor:pointer;color:var(--psi-blue-dark);font-weight:700}
+.energy-chart details table{max-width:420px;margin-top:8px}
+
+.energy-meter{display:grid;grid-template-columns:minmax(60px,120px) auto;align-items:center;gap:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.energy-meter i{display:block;height:12px;min-width:2px;border-radius:0 4px 4px 0;background:var(--psi-blue)}
+.energy-meter span{color:var(--psi-text)}
+.energy-comparison td{font-variant-numeric:tabular-nums}
+
+.energy-class{display:inline-block;min-width:32px;padding:4px 8px;border:1px solid var(--psi-line);border-radius:6px;text-align:center;font-weight:800;color:var(--psi-navy);background:#fff}
+.energy-deadlines{list-style:none;margin:0;padding:0}
+.energy-deadlines li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e6edef;font-size:13px}
+.energy-deadlines li:last-child{border-bottom:0}
+.energy-deadlines small{display:block;margin-top:2px;font-size:12px;color:var(--psi-muted)}
+.energy-parameters input{width:110px;height:36px;border:1px solid #cfdde3;border-radius:8px;padding:0 8px;background:#fff;color:var(--psi-text)}
+@media(max-width:700px){
+  .energy-plot,.energy-months{margin-left:48px}
+  .energy-months span{overflow:hidden;font-size:10px}
+  .energy-deadlines li{align-items:flex-start}
+}
+.energy-preview{max-height:300px;overflow:auto;margin:10px 0}
+.energy-section td .link-btn{display:inline;width:auto;margin:0;padding:0;text-align:left}
+.form-grid label:has(>.energy-month),.form-grid label:has(>.energy-hint){align-content:start}
+.energy-month input,.energy-month select{min-width:0}
+.energy-section .request-kpis{grid-template-columns:repeat(3,1fr)}
+.energy-deadlines .system-browser-flags{gap:8px}
+@media(max-width:700px){.energy-section .request-kpis{grid-template-columns:1fr 1fr}}

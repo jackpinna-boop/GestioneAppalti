@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { CalendarClock, CircleAlert, ExternalLink, Eye, FireExtinguisher, Pencil, Plus, Search, ShieldAlert, Trash2, Upload, Wrench } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { type Access, useResourcePermissions } from './lib/permissions'
+import { fetchAll } from './lib/fetchAll'
 import { FIRE_FILTER, daysUntil, isFireType } from './lib/antincendio'
 import { date, money, statusLabel } from './lib/format'
 import { Empty, Info, Loader, PageHead, Stat } from './ui'
@@ -17,18 +18,6 @@ type Dialog = { kind: 'system'; row: MaintenanceSystem | null } | { kind: 'event
 
 const DOC_TYPES = ['Rapporto di manutenzione', 'Verbale di verifica', 'Certificato di collaudo', 'Dichiarazione di conformità', 'Registro dei controlli', 'Altro']
 const SOON = 30
-const PAGE = 1000
-
-/** Legge tutte le righe: l'API ne restituisce al massimo 1000 per richiesta. */
-async function fetchAll(build: (from: number, to: number) => PromiseLike<{ data: any[] | null; error: any }>) {
-  const rows: any[] = []
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await build(from, from + PAGE - 1)
-    if (error) return { rows, error }
-    rows.push(...(data || []))
-    if ((data || []).length < PAGE) return { rows, error: null }
-  }
-}
 
 /** Prima scadenza tra manutenzione e controllo periodico; i presìdi in dismissione non scadono. */
 function nextDue(s: MaintenanceSystem): string | null {

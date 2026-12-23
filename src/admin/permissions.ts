@@ -13,6 +13,7 @@ export const permissionResources: [string, string][] = [
   ['manutenzioni', 'Manutenzioni (escluse antincendio)'],
   ['antincendio', 'Impianti antincendio'],
   ['antincendio_manutenzioni', 'Controlli e documenti antincendio'],
+  ['energia', 'Efficientamento energetico'],
 ]
 
 /** Voci del menu laterale: la visibilità dipende da can_view. */
@@ -25,6 +26,7 @@ export const menuResources: [string, string][] = [
   ['report', 'Report'],
   ['manutenzioni', 'Manutenzioni'],
   ['antincendio', 'Impianti antincendio'],
+  ['energia', 'Efficientamento energetico'],
   ['amministrazione', 'Amministrazione'],
   ['import_impianti', 'Importazione impianti'],
 ]

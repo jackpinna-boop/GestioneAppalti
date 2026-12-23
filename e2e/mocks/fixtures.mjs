@@ -27,14 +27,19 @@ export const edifici = [
 
 export const tipologie_impianto = [
   ['TERMICO', 'Impianto termico', 'Climatizzazione', 10], ['FOTOVOLTAICO', 'Impianto fotovoltaico', 'Energia', 20], ['ELETTRICO', 'Impianto elettrico', 'Elettrico', 50],
-  ['MESSA_A_TERRA', 'Impianti di messa a terra', 'Elettrico', 55], ['ANTINCENDIO_NASPI_IDRANTI', 'Impianti Antincendio - Naspi e idranti', 'Antincendio', 60], ['ANTINCENDIO_ESTINTORI', 'Impianti Antincendio - Estintori', 'Antincendio', 58], ['GENERICO', 'Impianto generico', 'Altro', 120],
-].map(([codice, denominazione, categoria, ordinamento], i) => ({ id: `00000000-0000-4000-8000-0000000c00${10 + i}`, ente_id: ENTE_ID, codice, denominazione, categoria, descrizione: null, icona: null, colore: null, attivo: true, ordinamento, gestione_manutenzione: true, gestione_scadenze: true, gestione_documenti: true, gestione_alert: true, created_at: ts, updated_at: ts }))
+  ['POMPA_DI_CALORE', 'Pompa di calore', 'Climatizzazione', 42], ['MESSA_A_TERRA', 'Impianti di messa a terra', 'Elettrico', 55], ['ANTINCENDIO_NASPI_IDRANTI', 'Impianti Antincendio - Naspi e idranti', 'Antincendio', 60], ['ANTINCENDIO_ESTINTORI', 'Impianti Antincendio - Estintori', 'Antincendio', 58], ['GENERICO', 'Impianto generico', 'Altro', 120],
+].map(([codice, denominazione, categoria, ordinamento], i) => ({ id: `00000000-0000-4000-8000-0000000c00${10 + i}`, ente_id: ENTE_ID, codice, denominazione, categoria, descrizione: null, icona: null, colore: null, attivo: true, ordinamento, gestione_manutenzione: true, gestione_scadenze: true, gestione_documenti: true, gestione_alert: true, ambito_energia: ['TERMICO', 'FOTOVOLTAICO', 'POMPA_DI_CALORE'].includes(codice), created_at: ts, updated_at: ts }))
 
 const attr = (n, codiceTipologia, codice, denominazione, tipo, unita = null, opzioni = null) => ({ id: `00000000-0000-4000-8000-0000000ca00${n}`, tipologia_id: tipologie_impianto.find((t) => t.codice === codiceTipologia).id, codice, denominazione, tipo, unita, obbligatorio: false, ordine: n * 10, opzioni, attivo: true, created_at: ts, updated_at: ts })
 export const attributi_tipologia_impianto = [
   attr(1, 'ANTINCENDIO_ESTINTORI', 'NUMERO_ESTINTORI', 'Numero di estintori', 'number', 'n.'),
   attr(2, 'ANTINCENDIO_ESTINTORI', 'AGENTE_ESTINGUENTE', 'Agente estinguente', 'select', null, ['Polvere', 'CO2']),
   attr(3, 'ANTINCENDIO_NASPI_IDRANTI', 'LUNGHEZZA_TUBAZIONE', 'Lunghezza tubazione', 'number', 'm'),
+  attr(4, 'FOTOVOLTAICO', 'POTENZA_INSTALLATA', 'Potenza installata', 'number', 'kW'),
+  attr(5, 'FOTOVOLTAICO', 'TIPO_SPI', 'Protezione di interfaccia', 'select', null, ['Relè esterno (bassa tensione)', 'Integrata nell\'inverter (bassa tensione)', 'Media tensione']),
+  attr(6, 'FOTOVOLTAICO', 'DATA_ULTIMA_VERIFICA_SPI', 'Ultima verifica protezione di interfaccia', 'date'),
+  attr(7, 'TERMICO', 'COMBUSTIBILE', 'Combustibile', 'select', null, ['Gas naturale', 'GPL', 'Gasolio']),
+  attr(8, 'TERMICO', 'DATA_ULTIMO_CONTROLLO_EFFICIENZA', 'Ultimo controllo di efficienza', 'date'),
 ]
 
 const I = (n) => `00000000-0000-4000-8000-0000000d00${String(n).padStart(2, '0')}`
@@ -52,7 +57,37 @@ export const impianti_manutentivi = [
 ]
 export const valori_attributi_impianto = [
   { id: '00000000-0000-4000-8000-0000000cb001', impianto_id: I(7), attributo_id: attributi_tipologia_impianto[0].id, valore: '12', created_at: ts, updated_at: ts },
+  ...[[4, 3, '20'], [4, 4, 'Relè esterno (bassa tensione)'], [4, 5, '2020-04-10'], [1, 6, 'Gas naturale']].map(([impianto, attributo, valore], i) => ({ id: `00000000-0000-4000-8000-0000000cb01${i}`, impianto_id: I(impianto), attributo_id: attributi_tipologia_impianto[attributo].id, valore, created_at: ts, updated_at: ts })),
 ]
+export const impianti_termici_matricole = [
+  { id: '00000000-0000-4000-8000-0000000cc001', impianto_id: I(1), matricola_inail: 'INAIL-DEMO-1', potenza_kw: 116, vigente: true, tipo_matricola: 'vigente', note: null, created_at: ts, updated_at: ts },
+]
+
+// Sezione Efficientamento energetico (migrazione 20261223150000).
+const EN = (gruppo, n) => `00000000-0000-4000-8000-0000002${gruppo}${String(n).padStart(4, '0')}`
+const fornitura = (n, edificio, vettore, codice, extra = {}) => ({ id: EN(1, n), ente_id: ENTE_ID, edificio_id: edificio, vettore, codice, denominazione: null, fornitore: 'Fornitore demo', numero_contratto: null, potenza_impegnata_kw: null, data_inizio: '2025-01-01', data_scadenza: null, attiva: true, note: null, created_at: ts, updated_at: ts, ...extra })
+export const energia_forniture = [
+  fornitura(1, E(1), 'energia_elettrica', 'IT001E00000001', { potenza_impegnata_kw: 100 }),
+  fornitura(2, E(1), 'gas_naturale', '00000000000001'),
+  fornitura(3, E(2), 'energia_elettrica', 'IT001E00000002', { data_scadenza: '2026-06-30' }),
+]
+const consumi = { 1: 6000, 2: 3000, 3: 9000 }
+export const energia_consumi = Object.entries(consumi).flatMap(([f, base], i) => [...Array(12)].map((_, m) => ({
+  id: EN(2, i * 12 + m), ente_id: ENTE_ID, fornitura_id: EN(1, f), periodo: `2025-${String(m + 1).padStart(2, '0')}-01`, quantita: f === '2' ? [6000, 5200, 4000, 1500, 0, 0, 0, 0, 0, 1200, 3800, 5600][m] : base + (m % 5) * 400, costo: 1000, stimato: m === 11, numero_fattura: `FT-${f}-${m + 1}`, note: null, created_at: ts, updated_at: ts,
+})))
+export const energia_produzione = [...Array(12)].map((_, m) => ({ id: EN(3, m), ente_id: ENTE_ID, impianto_id: I(4), periodo: `2025-${String(m + 1).padStart(2, '0')}-01`, prodotta_kwh: 2000, autoconsumata_kwh: 1500, immessa_kwh: 500, note: null, created_at: ts, updated_at: ts }))
+export const energia_prestazioni = [
+  { id: EN(4, 1), ente_id: ENTE_ID, edificio_id: E(1), tipo: 'ape', data: '2024-05-10', data_scadenza: null, codice: 'APE-DEMO-1', classe: 'E', ep_gl_nren: 182.5, tecnico: 'Tecnico demo', interventi_consigliati: 'Cappotto e pompa di calore', risparmio_stimato_kwh: 90000, investimento_stimato: 420000, nome_file: null, storage_path: null, note: null, created_at: ts, updated_at: ts },
+]
+export const energia_incentivi = [
+  { id: EN(5, 1), ente_id: ENTE_ID, edificio_id: E(2), intervento_id: null, titolo: 'Conto Termico Istituto Volta', meccanismo: 'conto_termico', stato: 'ammessa', codice_pratica: 'CT-DEMO', importo_richiesto: 200000, importo_concesso: 180000, importo_erogato: null, data_presentazione: '2026-02-01', data_ammissione: '2026-05-01', termine_presentazione: null, termine_avvio_lavori: '2027-05-01', data_avvio_lavori: null, termine_fine_lavori: null, data_fine_lavori: null, note: null, created_at: ts, updated_at: ts },
+]
+export const energia_iniziative = [
+  { id: EN(6, 1), ente_id: ENTE_ID, edificio_id: null, tipo: 'comunita_energetica', denominazione: 'Comunità energetica demo', stato: 'proposta', data_avvio: null, beneficio_annuo: 40000, beneficio_unita: 'kWh', descrizione: null, created_at: ts, updated_at: ts },
+]
+export const energia_parametri = [
+  ['energia_elettrica', 1, 0.1926], ['gas_naturale', 9.849, 2.004], ['gasolio', 10.004, 2.662], ['gpl', 7.133, 1.695], ['teleriscaldamento', 1, null], ['biomassa', null, null],
+].map(([vettore, kwh_per_unita, kgco2_per_unita], i) => ({ id: EN(7, i + 1), ente_id: ENTE_ID, vettore, kwh_per_unita, kgco2_per_unita, fonte: 'Valore demo', created_at: ts, updated_at: ts }))
 
 const M = (n) => `00000000-0000-4000-8000-0000000e000${n}`
 export const manutenzioni = [
@@ -120,7 +155,7 @@ export const dashboard_avanzamento = interventi.map((x, i) => ({ ente_id: ENTE_I
 // Chiavi presenti nel database reale (vedi docs/COLLAUDO_0.1.0.md, bug B-01):
 // il frontend riconosce solo lavori/richieste/manutenzioni.
 export const dashboard_config_db = [
-  ['interventi', 'Interventi', 1], ['finanziamenti', 'Finanziamenti', 2], ['scadenze', 'Scadenze e avanzamento', 3], ['richieste', 'Richieste di intervento', 4],
+  ['interventi', 'Interventi', 1], ['finanziamenti', 'Finanziamenti', 2], ['scadenze', 'Scadenze e avanzamento', 3], ['richieste', 'Richieste di intervento', 4], ['energia', 'Efficientamento energetico', 5],
 ].map(([dashboard_key, titolo, ordine], i) => ({ id: `00000000-0000-4000-8000-00000019000${i + 1}`, ente_id: ENTE_ID, dashboard_key, titolo, ordine, visibile: true }))
 export const dashboard_config_frontend = [
   ['lavori', 'Lavori e servizi', 1], ['richieste', 'Richieste di intervento', 2], ['manutenzioni', 'Manutenzioni', 3],
@@ -141,6 +176,9 @@ const P = 'v', MATRIX = {
 }
 // Migrazione 20261223110000: i privilegi antincendio partono da quelli di impianti e manutenzioni.
 for (const m of Object.values(MATRIX)) { m.antincendio = m.impianti; m.antincendio_manutenzioni = m.manutenzioni }
+// Migrazione 20261223150000: manutentore e SiServizi partono senza accesso all'energia.
+const ENERGIA = { admin_ente: 'vcudoa', rup: 'vo', tecnico: 'vcuo', amministrativo: 'vcu', direttore_lavori: P, auditor: P, consultatore: P }
+for (const [r, m] of Object.entries(MATRIX)) m.energia = ENERGIA[r] || ''
 export const ROLE_MATRIX = MATRIX
 let pid = 0
 const buildPermissions = (matrix) => Object.entries(matrix).flatMap(([ruolo, res]) => Object.entries(res).map(([risorsa, f]) => ({
@@ -165,6 +203,7 @@ export function tables(opts = {}) {
     dashboard_config: opts.dashboardConfig === 'frontend' ? dashboard_config_frontend : dashboard_config_db,
     // opts.matrix sostituisce i privilegi di singole risorse, es. { tecnico: { antincendio: 'v' } }
     permessi_ruoli: opts.matrix ? buildPermissions(Object.fromEntries(Object.entries(MATRIX).map(([r, m]) => [r, { ...m, ...opts.matrix[r] }]))) : permessi_ruoli,
+    energia_forniture, energia_consumi, energia_produzione, energia_prestazioni, energia_incentivi, energia_iniziative, energia_parametri, impianti_termici_matricole,
     profiles, audit_log, attributi_tipologia_impianto, valori_attributi_impianto,
     richieste_intervento_allegati: [{ id: '00000000-0000-4000-8000-0000001a0001', richiesta_id: R(1), created_by: USERS.dirigente_scolastico.id, nome_file: 'foto-infiltrazione.jpg', mime_type: 'image/jpeg', dimensione_bytes: 245760, storage_path: R(1) + '/foto-infiltrazione.jpg', created_at: '2026-10-20T09:00:00+00:00' }],
     richieste_intervento_sedi: richieste_intervento.flatMap((r) => r.richieste_intervento_sedi.map((s) => ({ ...s, ente_id: ENTE_ID, richiesta_id: r.id }))),

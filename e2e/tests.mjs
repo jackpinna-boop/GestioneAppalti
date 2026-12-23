@@ -9,7 +9,7 @@ const PASSWORD = 'Password-Demo-1'
 // Voci di menu del gestionale -> risorsa della matrice permessi_ruoli.
 const MENU = [
   ['Dashboard', 'dashboard'], ['Edifici', 'edifici'], ['Richieste di intervento', 'richieste'], ['Lavori e servizi', 'interventi'],
-  ['Fascicoli', 'fascicoli'], ['Report', 'report'], ['Manutenzioni', 'manutenzioni'], ['Impianti antincendio', 'antincendio'], ['Amministrazione', 'amministrazione'],
+  ['Fascicoli', 'fascicoli'], ['Report', 'report'], ['Manutenzioni', 'manutenzioni'], ['Impianti antincendio', 'antincendio'], ['Efficientamento energetico', 'energia'], ['Amministrazione', 'amministrazione'],
   ['Importazione impianti', 'import_impianti'], ['Importazione interventi', 'import_impianti'],
 ]
 const expectedMenu = (ruolo) => MENU.filter(([, r]) => ROLE_MATRIX[ruolo]?.[r]?.includes('v')).map(([l]) => l)
@@ -346,6 +346,108 @@ export const tests = [
     await settle(page)
     const w = JSON.parse(log.writes.find((x) => x.table === 'permessi_ruoli').body)
     expect(w.risorsa === 'antincendio' && w.ruolo === 'manutentore' && w.can_create === true, 'Privilegio antincendio non salvato')
+  }),
+
+  t('H1 energia: indicatori, scadenze di legge e scheda impianto', async ({ page, base, expect }) => {
+    await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
+    await open(page, base, 'dashboard')
+    await page.locator('aside.sidebar').getByRole('button', { name: 'Efficientamento energetico' }).click()
+    const items = page.locator('.system-browser-items button')
+    await items.first().waitFor()
+    expect(await items.count() === 2, 'Attesi i soli 2 impianti energetici')
+    const stat = (label) => page.locator('.stat-card').filter({ hasText: label }).locator('strong').innerText()
+    // 80.400 + 27.300 Smc × 9,849 + 116.400 + 18.000 autoconsumati, su 12.600 m².
+    expect(await stat('Consumo per m²') === '38,4 kWh', 'Consumo per m² errato: ' + await stat('Consumo per m²'))
+    expect(await stat('Quota rinnovabile') === '3,7%', 'Quota rinnovabile errata: ' + await stat('Quota rinnovabile'))
+    expect(await stat('CO₂ evitata') === '4,6 t', 'CO₂ evitata errata: ' + await stat('CO₂ evitata'))
+    await page.getByRole('button', { name: 'Scadenze', exact: true }).click()
+    const spi = page.getByRole('row').filter({ hasText: 'Verifica della protezione di interfaccia' })
+    await spi.getByText('10/04/2025').waitFor()
+    await page.getByRole('row').filter({ hasText: 'Rinnovo dell’APE' }).getByText('10/05/2034').waitFor()
+    const missing = page.getByRole('row').filter({ hasText: 'data dell’ultimo controllo di efficienza' })
+    await missing.getByRole('button', { name: 'Centrale termica' }).click()
+    await page.locator('.system-detail').getByRole('heading', { name: 'Centrale termica' }).waitFor()
+    await page.locator('.system-detail').getByText('116 kW').waitFor()
+  }),
+
+  t('H2 energia: importazione dei consumi con controllo di errori, doppioni e sostituzioni', async ({ page, base, expect }) => {
+    const log = await installSupabaseMock(page, { user: USERS.tecnico, roles: ['tecnico'] })
+    await open(page, base, 'energia/consumi')
+    await page.getByRole('button', { name: 'Importa da Excel' }).click()
+    const dlg = page.getByRole('dialog')
+    const csv = ['POD/PDR;Periodo;Consumo;Costo;Stimato;Fattura', 'it001e00000001;01/02/2026;1.234,5;300,10;Sì;A1', 'IT001E00000001;febbraio 2026;10;;;', 'IT001E00000002;dic-25;9000;;No;', 'SCONOSCIUTO;03/2026;5;;;', '00000000000001;2026-03;-4;;;', 'IT001E00000002;boh;abc;;;'].join('\n')
+    await dlg.locator('input[type=file]').setInputFiles({ name: 'consumi.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+    await dlg.getByText('2 righe pronte').waitFor()
+    for (const text of ['Mese ripetuto nel file', 'Fornitura non registrata', 'Consumo negativo', 'Periodo non riconosciuto']) await dlg.getByText(text).waitFor()
+    await dlg.getByRole('button', { name: 'Importa 2 righe' }).click()
+    await dlg.waitFor({ state: 'detached' })
+    const rows = JSON.parse(log.writes.find((w) => w.table === 'energia_consumi').body)
+    expect(rows.length === 2, 'Attese 2 righe')
+    expect(rows[0].periodo === '2026-02-01' && rows[0].quantita === 1234.5 && rows[0].costo === 300.1 && rows[0].stimato === true, 'Prima riga letta male: ' + JSON.stringify(rows[0]))
+    expect(rows[1].periodo === '2025-12-01' && rows[1].costo === null, 'Seconda riga letta male: ' + JSON.stringify(rows[1]))
+  }),
+
+  t('H3 energia: inserimento, modifica con file ed eliminazione con password', async ({ page, base, expect }) => {
+    const log = await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
+    const dlg = page.getByRole('dialog')
+    await open(page, base, 'energia/prestazione')
+    await page.getByText('Senza APE registrato').waitFor()
+    await page.getByRole('button', { name: 'Nuovo documento' }).click()
+    await dlg.getByLabel('Edificio').selectOption(edifici[1].id)
+    await dlg.getByLabel('Data', { exact: true }).fill('2026-03-01')
+    await dlg.getByLabel('Classe energetica').selectOption('D')
+    await dlg.locator('input[type=file]').setInputFiles({ name: 'ape.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })
+    await dlg.getByRole('button', { name: 'Salva' }).click()
+    await dlg.waitFor({ state: 'detached' })
+    const ape = JSON.parse(log.writes.find((w) => w.table === 'energia_prestazioni').body)
+    expect(ape.storage_path.startsWith(edifici[1].id + '/energia/') && ape.classe === 'D' && ape.nome_file === 'ape.pdf', 'APE salvato male: ' + JSON.stringify(ape))
+    await open(page, base, 'energia/incentivi')
+    log.writes.length = 0
+    await page.getByRole('button', { name: 'Elimina Conto Termico Istituto Volta' }).click()
+    const del = page.getByRole('dialog', { name: 'Conferma cancellazione' })
+    await del.getByRole('button', { name: 'Annulla' }).click()
+    expect(!log.writes.length, 'Eliminazione eseguita senza password')
+    await page.getByRole('button', { name: 'Elimina Conto Termico Istituto Volta' }).click()
+    await del.locator('input[type=password]').fill(PASSWORD)
+    await del.getByRole('button', { name: 'Conferma cancellazione' }).click()
+    await del.waitFor({ state: 'detached' })
+    await settle(page)
+    expect(log.writes.some((w) => w.method === 'DELETE' && w.table === 'energia_incentivi'), 'Pratica non eliminata')
+  }),
+
+  t('H4 energia: sola lettura per il consultatore', async ({ page, base, expect }) => {
+    await installSupabaseMock(page, { user: USERS.consultatore, roles: ['consultatore'] })
+    for (const tab of ['impianti', 'consumi', 'prestazione', 'incentivi', 'transizione']) {
+      await open(page, base, 'energia/' + tab)
+      await page.locator('.fire-bar .tabs .active').waitFor()
+      const names = (await page.locator('main.main button').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label') || x.innerText))).filter((x) => /^(Nuov|Modifica|Elimina|Registra|Importa)/.test(x.trim()))
+      expect(!names.length, `Azioni non consentite in ${tab}: ${names.join(', ')}`)
+    }
+  }),
+
+  t('H6 energia: sezione assente per il manutentore', async ({ page, base, expect }) => {
+    await installSupabaseMock(page, { user: USERS.manutentore, roles: ['manutentore'] })
+    await open(page, base, 'energia')
+    expect(!(await menuLabels(page)).includes('Efficientamento energetico'), 'Voce di menu visibile senza privilegio')
+    expect(await mainHeading(page) === 'Dashboard', 'Pagina raggiungibile senza privilegio')
+  }),
+
+  t('H5 energia: riepiloghi in Dashboard, fascicolo, report e scadenze', async ({ page, base, expect }) => {
+    await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
+    await open(page, base, 'dashboard')
+    await page.getByRole('heading', { name: 'Riepilogo energetico' }).waitFor()
+    await open(page, base, 'fascicolo/' + edifici[0].id)
+    await page.getByRole('button', { name: 'Energia', exact: true }).click()
+    await page.getByRole('heading', { name: 'Consumo mensile nel 2025' }).waitFor()
+    await open(page, base, 'report')
+    const row = page.locator('.energy-comparison tbody tr').first()
+    await row.waitFor()
+    expect((await row.innerText()).includes('24 di 24'), 'Copertura dei mesi errata: ' + await row.innerText())
+    await open(page, base, 'manutenzioni-scadenze')
+    await page.getByRole('row').filter({ hasText: 'Verifica della protezione di interfaccia' }).first().click()
+    await page.getByRole('button', { name: 'Apri efficientamento energetico' }).click()
+    await page.getByRole('heading', { level: 1, name: /Transizione Ecologica/ }).waitFor()
+    expect(await page.locator('.fire-bar .tabs .active').innerText() === 'Scadenze', 'Deve aprirsi la scheda Scadenze')
   }),
 
   t('B4 superadmin: elenco e scheda intervento con tutte le schede', async ({ page, base, expect }) => {
