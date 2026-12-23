@@ -208,6 +208,8 @@ export const tests = [
     const detail = page.locator('.system-detail')
     await items.first().waitFor()
     expect(await items.count() === 3, 'Attesi 3 impianti nell\'elenco')
+    await page.getByRole('heading', { name: '3 impianti presenti' }).waitFor()
+    expect(/Elettrico\s*2/.test(await page.locator('.system-browser-summary').innerText()), 'Riepilogo per categoria errato')
     await items.filter({ hasText: 'Centrale termica' }).click()
     await detail.getByRole('heading', { name: 'Centrale termica' }).waitFor()
     await detail.getByText('Manutenzione periodica semestrale della centrale termica').waitFor()
