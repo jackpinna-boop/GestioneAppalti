@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Building2, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { notify } from './Notifications'
 import { roleLabel } from './lib/labels'
 import { confirmDelete } from './ConfirmDelete'
+import { Panel, Switch, TableWrap } from './admin/ui'
+import './admin/sections/control.css'
 
 type UserRow = { id: string; nome?: string; cognome?: string; email?: string; roles?: { ente_id: string; ruolo: string }[] }
 type BuildingRow = { id: string; codice_edificio?: string | null; denominazione: string }
@@ -87,19 +89,12 @@ export default function BuildingPermissionsPanel({ enteId, users, buildings }: {
   }
 
   return (
-    <section id="admin-permessi-edifici" className="card">
-      <div className="card-head">
-        <div>
-          <h2>Permessi per edificio</h2>
-          <p>Limita a edifici specifici la modifica e l’eliminazione di edifici, impianti e manutenzioni. La consultazione non cambia.</p>
-        </div>
-        <Building2 size={20} aria-hidden="true" />
-      </div>
+    <Panel id="admin-permessi-edifici" title="Permessi per edificio" description="Limita a edifici specifici la modifica e l’eliminazione di edifici, impianti e manutenzioni. La consultazione non cambia.">
       <div className="notice info">
         Senza righe in questa sezione l’utente segue solo i permessi del suo ruolo. Appena aggiungi un edificio, l’utente può modificare o eliminare
         soltanto sugli edifici elencati. Superadmin e admin dell’ente non sono soggetti a questa limitazione; gli utenti del Portale Scuola si gestiscono in «Scuole e delegati».
       </div>
-      <div className="form-grid">
+      <div className="form-grid ctl-field">
         <label className="span-2">Utente
           <select value={userId} onChange={(e) => setUserId(e.target.value)}>
             <option value="">Seleziona un utente…</option>
@@ -113,10 +108,10 @@ export default function BuildingPermissionsPanel({ enteId, users, buildings }: {
       </div>
 
       {userId && (
-        <>
-          <h3>{selectedUser ? `Edifici abilitati per ${[selectedUser.nome, selectedUser.cognome].filter(Boolean).join(' ') || selectedUser.email}` : 'Edifici abilitati'}</h3>
-          {loading ? <div className="notice">Caricamento…</div> : rows.length ? (
-            <div className="table-card" tabIndex={0} role="region" aria-label="Edifici abilitati">
+        <div className="ctl-perms">
+          <h4 className="ctl-sub">{selectedUser ? `Edifici abilitati per ${[selectedUser.nome, selectedUser.cognome].filter(Boolean).join(' ') || selectedUser.email}` : 'Edifici abilitati'}</h4>
+          {loading ? <p className="ctl-note" role="status">Caricamento…</p> : rows.length ? (
+            <TableWrap label="Edifici abilitati">
               <table>
                 <thead><tr><th>Edificio</th><th>Modifica</th><th>Eliminazione</th><th><span className="sr-only">Azioni</span></th></tr></thead>
                 <tbody>
@@ -125,41 +120,41 @@ export default function BuildingPermissionsPanel({ enteId, users, buildings }: {
                       <td><b>{r.all_buildings ? 'Tutti gli edifici dell’ente' : buildingName(r.edificio_id)}</b></td>
                       <td>{r.can_update ? 'Sì' : 'No'}</td>
                       <td>{r.can_delete ? 'Sì' : 'No'}</td>
-                      <td className="row-actions">
+                      <td>
                         <button className="icon-btn dark-icon" title="Rimuovi" aria-label={'Rimuovi permesso su ' + (r.all_buildings ? 'tutti gli edifici' : buildingName(r.edificio_id))} onClick={() => void remove(r)}><Trash2 size={16} /></button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
-          ) : <p className="muted">Nessuna limitazione: l’utente segue solo i permessi del suo ruolo.</p>}
+            </TableWrap>
+          ) : <p className="ctl-note">Nessuna limitazione: l’utente segue solo i permessi del suo ruolo.</p>}
 
-          <form className="form-grid" onSubmit={save}>
-            <label className="checkbox-label span-2">
-              <input type="checkbox" checked={form.all_buildings} onChange={(e) => setForm({ ...form, all_buildings: e.target.checked, edificio_id: '' })} />
-              Tutti gli edifici dell’ente{hasAll ? ' (aggiorna il permesso esistente)' : ''}
-            </label>
-            {!form.all_buildings && (
-              <label className="span-2">Edificio
-                <select value={form.edificio_id} onChange={(e) => setForm({ ...form, edificio_id: e.target.value })} required>
-                  <option value="">Seleziona un edificio…</option>
-                  {freeBuildings.map((b) => <option key={b.id} value={b.id}>{b.codice_edificio ? b.codice_edificio + ' — ' : ''}{b.denominazione}</option>)}
-                </select>
-              </label>
-            )}
-            <label className="checkbox-label">
-              <input type="checkbox" checked={form.can_update} onChange={(e) => setForm({ ...form, can_update: e.target.checked })} /> Può modificare
-            </label>
-            <label className="checkbox-label">
-              <input type="checkbox" checked={form.can_delete} onChange={(e) => setForm({ ...form, can_delete: e.target.checked })} /> Può eliminare
-            </label>
-            <div className="form-actions span-2">
-              <button className="btn primary" disabled={saving}>{saving ? 'Salvataggio…' : 'Aggiungi permesso'}</button>
+          <form className="ctl-form" onSubmit={save}>
+            <h4 className="ctl-sub">Nuovo permesso</h4>
+            <div className="form-grid">
+              <div className="span-2">
+                <Switch checked={form.all_buildings} onChange={(v) => setForm({ ...form, all_buildings: v, edificio_id: '' })} label={'Tutti gli edifici dell’ente' + (hasAll ? ' (aggiorna il permesso esistente)' : '')} />
+              </div>
+              {!form.all_buildings && (
+                <label className="span-2">Edificio
+                  <select value={form.edificio_id} onChange={(e) => setForm({ ...form, edificio_id: e.target.value })} required>
+                    <option value="">Seleziona un edificio…</option>
+                    {freeBuildings.map((b) => <option key={b.id} value={b.id}>{b.codice_edificio ? b.codice_edificio + ' — ' : ''}{b.denominazione}</option>)}
+                  </select>
+                </label>
+              )}
+              <div className="ctl-switches span-2">
+                <Switch checked={form.can_update} onChange={(v) => setForm({ ...form, can_update: v })} label="Può modificare" />
+                <Switch checked={form.can_delete} onChange={(v) => setForm({ ...form, can_delete: v })} label="Può eliminare" />
+              </div>
+              <div className="form-actions span-2">
+                <button className="btn primary" disabled={saving}>{saving ? 'Salvataggio…' : 'Aggiungi permesso'}</button>
+              </div>
             </div>
           </form>
-        </>
+        </div>
       )}
-    </section>
+    </Panel>
   )
 }

@@ -215,7 +215,9 @@ export async function installSupabaseMock(page, sc) {
         const prefer = req.headers()['prefer'] || ''
         if (!prefer.includes('return=representation')) return route.fulfill({ status: method === 'POST' ? 201 : 204, headers: { 'access-control-allow-origin': '*' } })
         const payload = JSON.parse(req.postData() || '{}')
-        return json(route, method === 'POST' ? 201 : 200, (Array.isArray(payload) ? payload : [payload]).map((x) => ({ id: '00000000-0000-4000-8000-00000000ffff', ...x })))
+        const saved = (Array.isArray(payload) ? payload : [payload]).map((x) => ({ id: '00000000-0000-4000-8000-00000000ffff', ...x }))
+        const wantsObject = (req.headers()['accept'] || '').includes('vnd.pgrst.object')
+        return json(route, method === 'POST' ? 201 : 200, wantsObject ? saved[0] : saved)
       }
       let rows
       if (table === 'user_roles') rows = userRoles

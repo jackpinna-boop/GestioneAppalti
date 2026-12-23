@@ -1,0 +1,80 @@
+/* Utenti e accessi: elenco utenti, privilegi per ruolo e per utente. */
+
+/* Le etichette globali sono a 9-11px: qui restano leggibili */
+.adm .adm-panel .badge{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;white-space:nowrap}
+.adm .adm-panel .table-sub{font-size:12px;color:var(--adm-muted)}
+
+/* Campi di ricerca e scelta */
+.adm .access-field{display:grid;gap:6px;min-width:0;font-size:13px;font-weight:700;color:var(--adm-text)}
+.adm .access-field select,.adm .access-field .search{width:100%;min-width:0;min-height:42px;border:1px solid #8399a5;border-radius:9px;background:var(--adm-surface);color:inherit;font-size:14px;font-weight:400}
+.adm .access-field select{padding:0 10px}
+.adm .access-field .search input{min-width:0;background:transparent;color:inherit;font-size:14px}
+.adm .access-field .search input::placeholder{color:var(--adm-muted);opacity:1}
+.adm .access-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px;padding:16px 20px 0}
+.adm .access-count{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:8px 20px;font-size:13px;color:var(--adm-muted)}
+
+/* Moduli: i campi non superano mai la larghezza del riquadro */
+.adm .access-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.adm .access-form label{min-width:0}
+.adm .access-form input:not([type=checkbox]),.adm .access-form select{width:100%;min-width:0;min-height:42px;font-size:14px;font-weight:400}
+
+/* Tabella utenti */
+.adm .access-users{min-width:850px}
+.adm .access-users th,.adm .access-users td{padding-left:9px;padding-right:9px}
+.adm .access-users th:first-child,.adm .access-users td:first-child{padding-left:20px}
+.adm .access-email{min-width:150px;overflow-wrap:anywhere}
+.adm .access-role-item+.access-role-item{margin-top:8px}
+.adm .access-actions{display:flex;gap:2px}
+.adm .access-actions .icon-btn{display:grid;place-items:center;width:34px;height:34px}
+.adm .access-actions .icon-btn:hover{background:var(--adm-soft);color:var(--adm-accent)!important}
+
+/* Scelta del ruolo */
+.adm .access-roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.adm .access-role{min-height:44px;padding:8px 12px;border:1px solid #8399a5;border-radius:10px;background:var(--adm-surface);color:var(--adm-text);font-size:13px;font-weight:600;text-align:left}
+.adm .access-role:hover{border-color:var(--adm-accent);background:var(--adm-subtle)}
+.adm .access-role[aria-pressed=true]{border-color:var(--adm-accent);background:var(--adm-accent);color:#fff}
+.adm .access-hint{margin:14px 0 0;font-size:12.5px;line-height:1.5;color:var(--adm-muted)}
+
+/* Matrice dei privilegi: la risorsa resta visibile durante lo scorrimento */
+/* La prima colonna fissa non copre l'interruttore raggiunto da tastiera */
+.adm .adm-table:has(.access-matrix){scroll-padding-left:190px}
+.adm .access-matrix{min-width:620px}
+.adm .access-matrix thead .is-center{text-align:center}
+.adm .access-matrix tr>th:first-child{position:sticky;left:0;z-index:1}
+.adm .access-matrix tbody th{background:var(--adm-surface);border-bottom:1px solid var(--adm-line-soft);font-size:13px;color:var(--adm-text)}
+.adm .access-matrix tbody tr:last-child th{border-bottom:0}
+.adm .access-matrix tbody tr:hover>*{background:var(--adm-subtle)}
+.adm .access-matrix .access-reset-cell{min-width:150px;height:54px}
+.adm .access-matrix .adm-switch{vertical-align:middle}
+.adm .access-menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 20px}
+.adm .access-menu .adm-switch{min-height:40px}
+
+/* Privilegi per utente */
+.adm .access-user{display:grid;gap:14px;padding:18px 20px}
+.adm .access-user .notice{margin:0}
+.adm .access-user .access-field{max-width:560px}
+.adm .access-summary{padding:13px 16px;border-radius:10px;background:var(--adm-soft)}
+.adm .access-summary p{margin:7px 0 0;font-size:13px;line-height:1.5}
+.adm .access-summary-roles{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.adm .access-summary-roles .badge{background:var(--adm-surface)}
+.adm .access-summary-roles strong{font-size:14px;color:var(--adm-title);overflow-wrap:anywhere}
+.adm .access-user+.adm-table{border-top:1px solid var(--adm-line-soft)}
+.adm .access-footer{display:flex;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--adm-line-soft)}
+.adm .access-retry{align-items:center;justify-content:space-between;flex-wrap:wrap}
+
+@media(max-width:760px){
+  .adm .access-filters{grid-template-columns:1fr;padding:15px 15px 0}
+  .adm .access-count{padding:8px 15px}
+  .adm .access-roles{grid-template-columns:1fr 1fr}
+  .adm .access-user{padding:15px}
+  .adm .access-menu .adm-switch{min-height:44px}
+  .adm .access-footer .btn{width:100%}
+  .adm .adm-table:has(.access-matrix){scroll-padding-left:130px}
+  .adm .access-matrix{min-width:0}
+  .adm .access-matrix th,.adm .access-matrix td{padding-left:7px;padding-right:7px}
+  .adm .access-matrix tr>th:first-child{min-width:112px;padding-left:15px;white-space:normal}
+  .adm .access-users th:first-child,.adm .access-users td:first-child{padding-left:15px}
+}
+@media(max-width:600px){
+  .adm .access-form{grid-template-columns:minmax(0,1fr)}
+}
