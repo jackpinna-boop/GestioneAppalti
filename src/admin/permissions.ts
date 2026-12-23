@@ -6,11 +6,14 @@ export const managedRoles = ['admin_ente', 'rup', 'tecnico', 'amministrativo', '
 /** Risorse con privilegi operativi (visualizza, inserisci, modifica, elimina, documenti). */
 export const permissionResources: [string, string][] = [
   ['edifici', 'Edifici'],
-  ['impianti', 'Impianti'],
+  ['impianti', 'Impianti (esclusi antincendio)'],
   ['fascicoli', 'Fascicoli'],
   ['interventi', 'Lavori e servizi'],
   ['richieste', 'Richieste di intervento'],
-  ['manutenzioni', 'Manutenzioni'],
+  ['manutenzioni', 'Manutenzioni (escluse antincendio)'],
+  ['antincendio', 'Impianti antincendio'],
+  ['antincendio_manutenzioni', 'Controlli e documenti antincendio'],
+  ['energia', 'Efficientamento energetico'],
 ]
 
 /** Voci del menu laterale: la visibilità dipende da can_view. */
@@ -22,6 +25,8 @@ export const menuResources: [string, string][] = [
   ['fascicoli', 'Fascicoli'],
   ['report', 'Report'],
   ['manutenzioni', 'Manutenzioni'],
+  ['antincendio', 'Impianti antincendio'],
+  ['energia', 'Efficientamento energetico'],
   ['amministrazione', 'Amministrazione'],
   ['import_impianti', 'Importazione impianti'],
 ]

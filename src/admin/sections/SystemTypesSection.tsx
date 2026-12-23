@@ -7,7 +7,7 @@ import { EmptyState, Panel, Switch, TableWrap } from '../ui'
 import type { AdminData } from '../useAdminData'
 import './catalog.css'
 
-type Feature = 'gestione_manutenzione' | 'gestione_scadenze' | 'gestione_documenti' | 'gestione_alert'
+type Feature = 'gestione_manutenzione' | 'gestione_scadenze' | 'gestione_documenti' | 'gestione_alert' | 'ambito_energia'
 type SystemType = {
   id: string
   codice: string
@@ -24,6 +24,7 @@ const FEATURES: { key: Feature; label: string }[] = [
   { key: 'gestione_scadenze', label: 'Scadenze' },
   { key: 'gestione_documenti', label: 'Documenti' },
   { key: 'gestione_alert', label: 'Alert' },
+  { key: 'ambito_energia', label: 'Efficientamento energetico' },
 ]
 
 const EMPTY: Form = {
@@ -37,6 +38,7 @@ const EMPTY: Form = {
   gestione_scadenze: true,
   gestione_documenti: true,
   gestione_alert: true,
+  ambito_energia: false,
   ordinamento: 0,
 }
 
@@ -197,6 +199,7 @@ function SystemTypeModal({ enteId, initial, close, onSaved }: { enteId: string; 
       gestione_scadenze: !!form.gestione_scadenze,
       gestione_documenti: !!form.gestione_documenti,
       gestione_alert: !!form.gestione_alert,
+      ambito_energia: !!form.ambito_energia,
       ordinamento: Number(form.ordinamento || 0) || 0,
     }
     setSaving(true)
