@@ -510,3 +510,11 @@ html body .input-icon input:focus-visible,html body .search input:focus-visible{
 .fire-bar .tabs{margin:0}
 .fire-form-building{margin-bottom:12px}
 .fire-note{margin:0;font-size:13px;white-space:pre-wrap}
+.serials-editor{border:1px solid #cfdde3;border-radius:9px;margin:0;padding:12px;min-width:0}
+.serials-editor legend{padding:0 6px;font-size:13px;font-weight:700}
+.serials-editor p{margin:0 0 10px}
+.serials-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+.serials-row input{min-width:0;width:100%}
+.serials-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;font-size:13px}
+.serials-list li{border:1px solid #e6edef;border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
+.serials-list small{display:block;margin-top:2px;color:var(--psi-muted)}

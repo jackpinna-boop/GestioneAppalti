@@ -35,6 +35,8 @@ export const attributi_tipologia_impianto = [
   attr(1, 'ANTINCENDIO_ESTINTORI', 'NUMERO_ESTINTORI', 'Numero di estintori', 'number', 'n.'),
   attr(2, 'ANTINCENDIO_ESTINTORI', 'AGENTE_ESTINGUENTE', 'Agente estinguente', 'select', null, ['Polvere', 'CO2']),
   attr(3, 'ANTINCENDIO_NASPI_IDRANTI', 'LUNGHEZZA_TUBAZIONE', 'Lunghezza tubazione', 'number', 'm'),
+  attr(4, 'ANTINCENDIO_ESTINTORI', 'ELENCO_MATRICOLE', 'Matricole degli estintori', 'text'),
+  attr(5, 'ANTINCENDIO_NASPI_IDRANTI', 'ELENCO_MATRICOLE', 'Matricole di naspi e idranti', 'text'),
 ]
 
 const I = (n) => `00000000-0000-4000-8000-0000000d00${String(n).padStart(2, '0')}`
@@ -52,6 +54,7 @@ export const impianti_manutentivi = [
 ]
 export const valori_attributi_impianto = [
   { id: '00000000-0000-4000-8000-0000000cb001', impianto_id: I(7), attributo_id: attributi_tipologia_impianto[0].id, valore: '12', created_at: ts, updated_at: ts },
+  { id: '00000000-0000-4000-8000-0000000cb002', impianto_id: I(7), attributo_id: attributi_tipologia_impianto[3].id, valore: 'EST-0451\tIngresso\nEST-0452\tAula 3', created_at: ts, updated_at: ts },
 ]
 
 const M = (n) => `00000000-0000-4000-8000-0000000e000${n}`

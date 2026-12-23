@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { CalendarClock, CircleAlert, ExternalLink, Eye, FireExtinguisher, Pencil, Plus, Search, ShieldAlert, Trash2, Upload, Wrench } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { type Access, useResourcePermissions } from './lib/permissions'
-import { FIRE_FILTER, daysUntil, isFireType } from './lib/antincendio'
+import { FIRE_FILTER, SERIALS_CODE, daysUntil, isFireType, parseSerials } from './lib/antincendio'
 import { date, money, statusLabel } from './lib/format'
 import { Empty, Info, Loader, PageHead, Stat } from './ui'
 import Modal from './Modal'
@@ -67,6 +67,7 @@ export default function FireSafetyPage({ access, initialSystemId, canOpenMainten
   const [events, setEvents] = useState<MaintenanceEvent[]>([])
   const [docs, setDocs] = useState<FireDocument[]>([])
   const [values, setValues] = useState<any[]>([])
+  const [serials, setSerials] = useState<Map<string, string>>(new Map())
   const [building, setBuilding] = useState('all')
   const [type, setType] = useState('all')
   const [status, setStatus] = useState('all')
@@ -91,8 +92,11 @@ export default function FireSafetyPage({ access, initialSystemId, canOpenMainten
         fetchAll((x, y) => supabase.from('manutenzioni').select('*,impianti_manutentivi!inner(tipo)').or(FIRE_FILTER, { referencedTable: 'impianti_manutentivi' }).order('data_richiesta', { ascending: false }).order('id').range(x, y)),
         fetchAll((x, y) => supabase.from('manutenzione_documenti').select('*,impianti_manutentivi!inner(tipo)').or(FIRE_FILTER, { referencedTable: 'impianti_manutentivi' }).order('created_at', { ascending: false }).order('id').range(x, y)),
       ])
+      // Matricole dei singoli elementi, per trovare un presidio cercando il suo estintore o idrante.
+      const serialAttributes = (a.data || []).filter((x: any) => x.codice === SERIALS_CODE).map((x: any) => x.id)
+      const m = serialAttributes.length ? await fetchAll((x, y) => supabase.from('valori_attributi_impianto').select('impianto_id,valore').in('attributo_id', serialAttributes).not('valore', 'is', null).order('id').range(x, y)) : { rows: [], error: null }
       if (cancelled) return
-      const error = b.error || t.error || a.error || s.error || e.error || d.error
+      const error = b.error || t.error || a.error || s.error || e.error || d.error || m.error
       if (error) setMessage('Errore di caricamento: ' + error.message)
       const fire = (s.rows as MaintenanceSystem[]).filter((x) => isFireType(x.tipo))
       const ids = new Set(fire.map((x) => x.id))
@@ -100,6 +104,7 @@ export default function FireSafetyPage({ access, initialSystemId, canOpenMainten
       setTypes((t.data || []).filter((x: any) => isFireType(x.codice)))
       setAttributes(a.data || [])
       setSystems(fire)
+      setSerials(new Map(m.rows.map((x) => [x.impianto_id, x.valore])))
       setEvents((e.rows as MaintenanceEvent[]).filter((x) => x.impianto_id && ids.has(x.impianto_id)))
       setDocs((d.rows as FireDocument[]).filter((x) => x.impianto_id && ids.has(x.impianto_id)))
       setLoading(false)
@@ -121,7 +126,7 @@ export default function FireSafetyPage({ access, initialSystemId, canOpenMainten
   const toCheck = (s: MaintenanceSystem) => s.stato === 'fuori_servizio' || (s.stato === 'attivo' && !s.conformita)
   const statusOk = (s: MaintenanceSystem) => status === 'all' || (status === 'scaduti' ? isLate(s) : status === 'in_scadenza' ? isSoon(s) : status === 'non_conformi' ? s.stato === 'attivo' && !s.conformita : s.stato === status)
   const visibleSystems = scoped
-    .filter((s) => statusOk(s) && matches(s.denominazione, s.codice, s.matricola, s.ubicazione, typeName(s.tipo), buildingName(s.edificio_id)))
+    .filter((s) => statusOk(s) && matches(s.denominazione, s.codice, s.matricola, serials.get(s.id), s.ubicazione, typeName(s.tipo), buildingName(s.edificio_id)))
     .sort((a, b) => (nextDue(a) || '9999').localeCompare(nextDue(b) || '9999') || a.denominazione.localeCompare(b.denominazione, 'it'))
   const visibleEvents = events.filter((e) => { const s = systemOf.get(e.impianto_id || ''); return inScope(s) && matches(e.descrizione, e.operatore, e.esito, s?.denominazione, s && buildingName(s.edificio_id)) })
   const visibleDocs = docs.filter((d) => { const s = systemOf.get(d.impianto_id || ''); return inScope(s) && matches(d.nome, d.tipo, s?.denominazione, s && buildingName(s.edificio_id)) })
@@ -221,6 +226,8 @@ export default function FireSafetyPage({ access, initialSystemId, canOpenMainten
   const usedBuildings = buildings.filter((b) => systems.some((s) => s.edificio_id === b.id))
   const currentAttributes = current ? attributes.filter((a) => a.tipologia_id === types.find((t) => t.codice.toLowerCase() === current.tipo.toLowerCase())?.id) : []
   const valueOf = (id: string) => { const v = values.find((x) => x.attributo_id === id)?.valore; return v === null || v === undefined || v === '' ? null : v }
+  const serialAttribute = currentAttributes.find((a) => a.codice === SERIALS_CODE)
+  const currentSerials = serialAttribute ? parseSerials(valueOf(serialAttribute.id)) : []
   const currentEvents = events.filter((e) => e.impianto_id === current?.id)
   const currentDocs = docs.filter((d) => d.impianto_id === current?.id)
 
@@ -279,9 +286,13 @@ export default function FireSafetyPage({ access, initialSystemId, canOpenMainten
         </div>
         <h3>Caratteristiche</h3>
         <div className="system-detail-grid">
-          {currentAttributes.map((a) => { const v = valueOf(a.id); return <Info key={a.id} label={a.denominazione} value={v === null ? null : attributeText(v, a.unita)} /> })}
-          <Info label="Marca / modello" value={current.marca_modello} /><Info label="Matricola" value={current.matricola} /><Info label="Data installazione" value={date(current.data_installazione)} /><Info label="Conformità" value={current.conformita ? 'Conforme' : 'Non indicata'} />
+          {currentAttributes.filter((a) => a !== serialAttribute).map((a) => { const v = valueOf(a.id); return <Info key={a.id} label={a.denominazione} value={v === null ? null : attributeText(v, a.unita)} /> })}
+          <Info label="Marca / modello" value={current.marca_modello} /><Info label={serialAttribute ? 'Matricola principale' : 'Matricola'} value={current.matricola} /><Info label="Data installazione" value={date(current.data_installazione)} /><Info label="Conformità" value={current.conformita ? 'Conforme' : 'Non indicata'} />
         </div>
+        {serialAttribute && <>
+          <h3>{serialAttribute.denominazione}{currentSerials.length > 0 && ` (${currentSerials.length})`}</h3>
+          {currentSerials.length ? <ul className="serials-list">{currentSerials.map((r, i) => <li key={i}><b>{r.matricola || 'Senza matricola'}</b><small>{r.posizione || 'Posizione non indicata'}</small></li>)}</ul> : <p className="muted">Nessuna matricola inserita.{systemPerm.can_update && ' Usa Modifica per aggiungerle.'}</p>}
+        </>}
         <h3>Scadenze e controlli</h3>
         <div className="system-detail-grid">
           <Info label="Prossima manutenzione" value={date(current.data_prossima_manutenzione)} /><Info label="Ultima manutenzione" value={date(current.data_ultima_manutenzione)} />
