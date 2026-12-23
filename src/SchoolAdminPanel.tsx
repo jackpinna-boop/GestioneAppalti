@@ -4,6 +4,9 @@ import {FunctionsHttpError} from '@supabase/supabase-js'
 import {supabase} from './lib/supabase'
 import {useDialog} from './Modal'
 import { confirmDelete } from './ConfirmDelete'
+import { noticeClass } from './Notifications'
+import { EmptyState, Panel } from './admin/ui'
+import './admin/sections/control.css'
 
 type Props={access:any[]}
 type SchoolUser={id:string;scuola_id:string;user_id:string;ruolo:string;attivo:boolean;data_inizio:string;data_fine:string|null}
@@ -264,12 +267,16 @@ export default function SchoolAdminPanel({access}:Props){
    await loadSelected(selected.id);await load()
  }
 
- return <section className="card school-admin-panel">
-  <div className="card-head"><div><h2>Scuole e delegati</h2><p>Gestisci gli istituti dal catalogo Edifici e associa per ciascun istituto uno o più dirigenti/delegati.</p></div><Users size={20}/></div>
-  {message&&<div className="notice info">{message}</div>}
-  <div className="school-admin-grid">
-   <div>
-    <div className="form-grid school-admin-form">
+ return <div className="ctl-school-panel">
+  {message&&<div className={noticeClass(message)} role="status">{message}</div>}
+  <div className="ctl-school-grid">
+   <Panel title="Istituti" description="Scegli un istituto per gestirlo oppure aggiungine uno dal catalogo Edifici.">
+    {schools.length?<ul className="ctl-list is-scroll">
+      {schools.map(s=><li key={s.id}><button type="button" className={'ctl-school'+(selected?.id===s.id?' is-active':'')} aria-pressed={selected?.id===s.id} onClick={()=>void selectSchool(s)}><Building2 size={17} aria-hidden="true"/><span><b>{s.denominazione}</b><small>{s.codice_meccanografico||'Codice non indicato'}</small></span></button></li>)}
+    </ul>:<EmptyState icon={<Building2 size={25} aria-hidden="true"/>} title="Nessun istituto configurato" text="Seleziona un istituto dal catalogo Edifici per aggiungerlo."/>}
+    <div className="ctl-form">
+     <h4 className="ctl-sub">{selected?'Dati dell’istituto selezionato':'Nuovo istituto'}</h4>
+     <div className="form-grid">
       <label className="span-2">Istituto disponibile nella sezione Edifici
        <select value={sourceBuildingId} onChange={e=>void selectInstitute(e.target.value)}>
         <option value="">Seleziona un istituto…</option>
@@ -277,49 +284,45 @@ export default function SchoolAdminPanel({access}:Props){
        </select>
        {!instituteBuildings.length&&<small className="field-help">Tutti gli edifici dell’ente sono già associati a un istituto. Aggiungi l’edificio dalla sezione Edifici.</small>}
       </label>
-      <label>Denominazione istituto<input value={schoolName} onChange={e=>setSchoolName(e.target.value)} disabled={!sourceBuildingId}/></label>
-      <label>Codice meccanografico<input value={code} onChange={e=>setCode(e.target.value)} disabled={!sourceBuildingId}/></label>
+      <label className="span-2">Denominazione istituto<input value={schoolName} onChange={e=>setSchoolName(e.target.value)} disabled={!sourceBuildingId}/></label>
+      <label className="span-2">Codice meccanografico<input value={code} onChange={e=>setCode(e.target.value)} disabled={!sourceBuildingId}/></label>
       <div className="form-actions span-2">
        <button className="btn primary" onClick={()=>void saveSchool()} disabled={!sourceBuildingId}><Save size={15}/> {selected?'Modifica istituto':'Aggiungi istituto'}</button>
        {selected&&<button className="btn danger" onClick={()=>void deleteSchool()}><Trash2 size={15}/> Cancella istituto</button>}
        {(selected||sourceBuildingId||schoolName||code)&&<button className="btn secondary" onClick={resetForm}>Nuovo / Annulla</button>}
       </div>
+     </div>
     </div>
-    <div className="school-admin-list">
-      {schools.map(s=><button key={s.id} className={'school-admin-item '+(selected?.id===s.id?'active':'')} onClick={()=>void selectSchool(s)}><Building2 size={16}/><span><b>{s.denominazione}</b><small>{s.codice_meccanografico||'Codice non indicato'}</small></span></button>)}
-      {!schools.length&&<div className="empty"><Building2 size={25}/><strong>Nessun istituto configurato</strong><span>Seleziona un istituto dal catalogo Edifici per aggiungerlo.</span></div>}
-    </div>
-   </div>
-   <div>
-    <div className="card-head" style={{marginBottom:10}}><div><h3>Utenti dell’istituto</h3><p>Ogni utente può essere abilitato su uno o più edifici associati all’istituto.</p></div><Users size={19}/></div>
+   </Panel>
+
+   <Panel title="Utenti dell’istituto" description={selected?`Dirigenti e delegati di ${selected.denominazione}, abilitati su uno o più edifici associati.`:'Ogni utente può essere abilitato su uno o più edifici associati all’istituto.'}>
     {selected?<>
-      <div className="form-actions" style={{marginBottom:12}}>
+      <div className="ctl-row-actions">
        <button className="btn primary" onClick={openCreateUser}><UserPlus size={15}/> Crea nuovo utente</button>
        <button className="btn secondary" onClick={openAssociateUser} disabled={!selectableExistingUsers.length}><Users size={15}/> Associa utente esistente</button>
       </div>
-      <div className="school-admin-assignments">
-       {schoolUsers.length?schoolUsers.map(u=><div className="school-admin-item" key={u.id}>
-         <Users size={16}/><span><b>{profileName(u.user_id)}</b><small>{roleLabel(u.ruolo)} · {u.attivo?'Attivo':'Disattivato'}</small>{assignments.filter(a=>a.scuola_utente_id===u.id&&a.attivo).map(a=><small key={a.id}>• {buildingName(a.edificio_id)}</small>)}</span>
-         <div className="row-actions"><button className="icon-btn dark-icon" title="Modifica utente" onClick={()=>openEditUser(managedUsers.find(x=>x.id===u.user_id) as ManagedUser)} aria-label="Modifica utente"><Pencil size={15}/></button><button className="icon-btn dark-icon" title="Rimuovi dall’istituto" onClick={()=>void removeSchoolUser(u)} aria-label="Rimuovi dall’istituto"><Trash2 size={15}/></button></div>
-       </div>):<div className="empty"><Users size={25}/><strong>Nessun utente associato</strong><span>Crea un nuovo account oppure associa un utente già presente nel sistema.</span></div>}
-      </div>
-    </>:<div className="empty"><Building2 size={25}/><strong>Seleziona un istituto</strong><span>Gli utenti saranno gestiti esclusivamente per l’istituto selezionato.</span></div>}
-   </div>
+      {schoolUsers.length?<ul className="ctl-list">
+       {schoolUsers.map(u=><li className="ctl-item" key={u.id}>
+         <Users size={17} aria-hidden="true"/><span><b>{profileName(u.user_id)}</b><small>{roleLabel(u.ruolo)} · {u.attivo?'Attivo':'Disattivato'}</small>{assignments.filter(a=>a.scuola_utente_id===u.id&&a.attivo).map(a=><small key={a.id}>• {buildingName(a.edificio_id)}</small>)}</span>
+         <div className="row-actions"><button className="icon-btn dark-icon" title="Modifica utente" onClick={()=>openEditUser(managedUsers.find(x=>x.id===u.user_id) as ManagedUser)} aria-label="Modifica utente"><Pencil size={16}/></button><button className="icon-btn dark-icon" title="Rimuovi dall’istituto" onClick={()=>void removeSchoolUser(u)} aria-label="Rimuovi dall’istituto"><Trash2 size={16}/></button></div>
+       </li>)}
+      </ul>:<EmptyState icon={<Users size={25} aria-hidden="true"/>} title="Nessun utente associato" text="Crea un nuovo account oppure associa un utente già presente nel sistema."/>}
+    </>:<EmptyState icon={<Building2 size={25} aria-hidden="true"/>} title="Seleziona un istituto" text="Gli utenti saranno gestiti esclusivamente per l’istituto selezionato."/>}
+   </Panel>
   </div>
 
-  {selected&&<div className="school-admin-building-links">
-   <div className="card-head"><div><h3>Edifici associati all’istituto</h3><p>Questi sono gli edifici sui quali i dirigenti e delegati possono operare.</p></div><Building2 size={18}/></div>
-   <div className="form-grid">
-    <label>Edificio da associare<select value={schoolBuildingId} onChange={e=>setSchoolBuildingId(e.target.value)}><option value="">Seleziona edificio…</option>{buildings.map(b=><option key={b.id} value={b.id}>{b.codice_edificio} — {b.denominazione}</option>)}</select></label>
-    <div className="form-actions"><button className="btn secondary" onClick={()=>void linkBuilding()}><Plus size={15}/> Associa edificio</button></div>
+  {selected&&<div className="ctl-school-buildings"><Panel title="Edifici associati all’istituto" description="Questi sono gli edifici sui quali i dirigenti e delegati possono operare.">
+   {activeSchoolBuildings.length?<ul className="ctl-list">
+    {activeSchoolBuildings.map(x=><li className="ctl-item" key={x.id}>
+      <Building2 size={17} aria-hidden="true"/><span>{buildingName(x.edificio_id)}</span>
+      <div className="row-actions"><button className="icon-btn dark-icon" title="Rimuovi edificio" onClick={()=>void removeBuilding(x.edificio_id)} aria-label="Rimuovi edificio"><Trash2 size={16}/></button></div>
+    </li>)}
+   </ul>:<p className="ctl-note">Nessun edificio associato</p>}
+   <div className="ctl-inline">
+    <div className="form-grid ctl-field"><label>Edificio da associare<select value={schoolBuildingId} onChange={e=>setSchoolBuildingId(e.target.value)}><option value="">Seleziona edificio…</option>{buildings.map(b=><option key={b.id} value={b.id}>{b.codice_edificio} — {b.denominazione}</option>)}</select></label></div>
+    <button className="btn secondary" onClick={()=>void linkBuilding()}><Plus size={15}/> Associa edificio</button>
    </div>
-   <div className="school-admin-assignments">
-    {activeSchoolBuildings.length?activeSchoolBuildings.map(x=><div className="school-admin-item" key={x.id}>
-      <Building2 size={16}/><span><small>• {buildingName(x.edificio_id)}</small></span>
-      <div className="row-actions"><button className="icon-btn dark-icon" title="Rimuovi edificio" onClick={()=>void removeBuilding(x.edificio_id)} aria-label="Rimuovi edificio"><Trash2 size={15}/></button></div>
-    </div>):<div className="school-admin-item"><Building2 size={16}/><span><small>Nessun edificio associato</small></span></div>}
-   </div>
-  </div>}
+  </Panel></div>}
 
   {userModal&&selected&&<div className="modal-backdrop">
    <div className="modal" style={{maxWidth:760}} ref={userDialogRef} role="dialog" aria-modal="true" aria-labelledby="scuola-utente-titolo" tabIndex={-1}>
@@ -357,5 +360,5 @@ export default function SchoolAdminPanel({access}:Props){
     <div className="form-actions" style={{marginTop:14}}><button className="btn secondary" type="button" onClick={()=>setUserModal(false)} disabled={userSaving}>Annulla</button><button className="btn primary" type="button" onClick={()=>void saveUser()} disabled={userSaving}>{userSaving?'Salvataggio…':userMode==='create'?'Crea e associa':userMode==='associate'?'Associa utente':'Salva modifiche'}</button></div>
    </div>
   </div>}
- </section>
+ </div>
 }

@@ -1,0 +1,94 @@
+/* Registro, sistema, scuole e permessi per edificio. Usa le variabili --adm-* di admin.css. */
+.adm .ctl-log .badge,.adm .ctl-access .badge{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0}
+.ctl-note{margin:0;font-size:13px;line-height:1.5;color:var(--adm-muted)}
+
+/* Registro modifiche */
+.ctl-filters{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:12px;padding:16px 20px 12px}
+.ctl-filters label{display:grid;gap:6px;min-width:0;font-size:13px;font-weight:700;color:var(--adm-text)}
+.ctl-filters select,.ctl-filters input{width:100%;min-width:0;min-height:40px;padding:0 10px;border:1px solid #b9cad2;border-radius:8px;background:#fff;color:inherit;font-weight:500}
+.ctl-search span{position:relative;display:block}
+.ctl-search svg{position:absolute;left:11px;top:12px;color:var(--adm-muted);pointer-events:none}
+.ctl-filters .ctl-search input{padding-left:34px}
+.ctl-count{display:flex;align-items:center;gap:14px;min-height:32px;padding:0 20px 8px;font-size:12.5px;color:var(--adm-muted)}
+.ctl-link{padding:4px 0;border:0;background:none;color:var(--adm-accent);font-size:12.5px;font-weight:700;text-decoration:underline}
+.ctl-log{margin:0;padding:0;list-style:none}
+.ctl-log li{border-top:1px solid var(--adm-line-soft)}
+.ctl-log li:last-child{border-radius:0 0 13px 13px;overflow:hidden}
+.ctl-log-row{display:grid;grid-template-columns:142px 108px minmax(0,1.3fr) minmax(0,1fr) 17px;align-items:center;gap:14px;width:100%;padding:12px 20px;border:0;background:transparent;color:var(--adm-text);font-size:13px;text-align:left}
+.ctl-log-row:hover,.ctl-log .is-open .ctl-log-row{background:var(--adm-subtle)}
+.ctl-log-row:focus-visible,.ctl-school:focus-visible{outline:3px solid #1859a9;outline-offset:-3px}
+.ctl-log-row svg{color:var(--adm-muted);transition:transform .15s}
+.ctl-log-row[aria-expanded=true] svg{transform:rotate(180deg)}
+.ctl-log-date{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ctl-log-target{display:grid;gap:2px}
+.ctl-log-target small{font-size:12px;color:var(--adm-muted);overflow-wrap:anywhere}
+.ctl-log-user{overflow-wrap:anywhere}
+.ctl-log-details{padding:4px 20px 18px;background:var(--adm-subtle)}
+.ctl-changes{margin:0;border:1px solid var(--adm-line);border-radius:10px;background:var(--adm-surface);font-size:13px}
+.ctl-changes>div{display:grid;grid-template-columns:minmax(120px,.7fr) minmax(0,1fr) 15px minmax(0,1fr);gap:12px;align-items:start;padding:9px 14px}
+.ctl-changes.is-single>div{grid-template-columns:minmax(120px,.7fr) minmax(0,2fr)}
+.ctl-changes>div+div{border-top:1px solid var(--adm-line-soft)}
+.ctl-changes dt{font-weight:700;overflow-wrap:anywhere}
+.ctl-changes dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ctl-before{color:var(--adm-muted)}
+.ctl-after{font-weight:600}
+.ctl-arrow{padding-top:2px;color:var(--adm-muted)}
+.ctl-null{font-style:italic;font-weight:400;color:var(--adm-muted)}
+.ctl-note+.ctl-changes{margin-top:8px}
+
+/* Accesso e sistema */
+.ctl-access{display:grid;margin:-10px 0;padding:0;list-style:none}
+.ctl-access li{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 0;font-size:13.5px}
+.ctl-access li+li{border-top:1px solid var(--adm-line-soft)}
+.ctl-copy{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ctl-copy code{flex:1 1 260px;min-width:0;padding:11px 13px;border:1px solid var(--adm-line);border-radius:9px;background:var(--adm-subtle);font-size:13px;overflow-wrap:anywhere}
+
+/* Scuole e delegati */
+.ctl-school-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.ctl-school-grid .adm-panel-body,.ctl-school-buildings .adm-panel-body{display:grid;gap:14px}
+.ctl-sub{margin:0;font-size:13.5px;color:var(--adm-title)}
+.ctl-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.ctl-list.is-scroll{max-height:340px;padding:3px;margin:-3px;overflow:auto}
+.ctl-school,.ctl-item{display:flex;align-items:center;gap:11px;width:100%;padding:11px 13px;border:1px solid var(--adm-line);border-radius:10px;background:var(--adm-surface);color:var(--adm-text);font-size:13px;text-align:left}
+.ctl-school:hover{border-color:var(--adm-accent)}
+.ctl-school.is-active{border-color:var(--adm-accent);background:var(--adm-soft);box-shadow:inset 3px 0 0 var(--adm-accent)}
+.ctl-school>svg,.ctl-item>svg{flex:none;color:var(--adm-accent)}
+.ctl-school>span,.ctl-item>span{flex:1;display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.ctl-school small,.ctl-item small{font-size:12px;color:var(--adm-muted)}
+.ctl-school.is-active small{color:var(--adm-text)}
+.ctl-form{padding:16px;border:1px solid var(--adm-line);border-radius:12px;background:var(--adm-subtle)}
+.ctl-form .form-grid{margin-top:12px}
+.ctl-form .form-actions,.ctl-row-actions{flex-wrap:wrap;justify-content:flex-start}
+.ctl-form .form-grid input,.ctl-form .form-grid select,.ctl-field select{width:100%;min-width:0;color:var(--adm-text);font-weight:500}
+.ctl-form input:disabled{background:#eceff1;color:var(--adm-muted)}
+.ctl-form .field-help{font-size:12px;font-weight:400;color:var(--adm-muted)}
+.ctl-row-actions{display:flex;gap:8px}
+.ctl-inline{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.ctl-inline .form-grid{flex:1 1 260px;grid-template-columns:minmax(0,1fr)}
+.ctl-school-panel .modal h3{margin-top:0}
+.ctl-school-panel .modal .form-grid+.form-grid{margin-top:13px}
+
+/* Permessi per edificio */
+.ctl-perms{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:20px;padding-top:18px;border-top:1px solid var(--adm-line-soft)}
+.ctl-perms .adm-table{position:relative;border:1px solid var(--adm-line);border-radius:10px}
+.ctl-switches{display:flex;gap:12px 28px;flex-wrap:wrap}
+.form-grid .adm-switch{display:inline-flex}
+
+@media(max-width:1250px){.ctl-school-grid{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(max-width:760px){
+  .ctl-filters{grid-template-columns:1fr 1fr}
+  .ctl-search{grid-column:1/-1}
+  .ctl-log-row{grid-template-columns:minmax(0,1fr) auto 17px;gap:6px 10px}
+  .ctl-log-date{grid-area:1/1;color:var(--adm-muted)}
+  .ctl-log-action{grid-area:1/2}
+  .ctl-log-row svg{grid-area:1/3}
+  .ctl-log-target,.ctl-log-user{grid-column:1/-1}
+  .ctl-changes>div,.ctl-changes.is-single>div{grid-template-columns:minmax(0,1fr);gap:4px}
+  .ctl-arrow{display:none}
+  .ctl-before{text-decoration:line-through}
+}
+@media(max-width:600px){
+  .ctl-filters,.ctl-count,.ctl-log-row,.ctl-log-details{padding-left:15px;padding-right:15px}
+  .ctl-school-panel .modal .form-grid,.ctl-form .form-grid{grid-template-columns:minmax(0,1fr)}
+  .ctl-school-panel .modal .form-grid .span-2,.ctl-form .span-2{grid-column:auto}
+}

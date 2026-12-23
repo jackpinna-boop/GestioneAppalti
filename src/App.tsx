@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { BarChart3, Building2, ChevronRight, CircleAlert, ClipboardList, FileText, FolderOpen, Home, LogOut, Menu, Plus, Search, Settings, ShieldCheck, WalletCards, X, Upload, Download, RefreshCw, Pencil, Trash2, Printer, Paperclip, Wrench, UserCog, History, Save, RotateCcw, CheckCircle2, Eye, SlidersHorizontal, CalendarDays, ChevronDown, Bell, KeyRound, FireExtinguisher } from 'lucide-react'
+import { BarChart3, Building2, ChevronRight, CircleAlert, ClipboardList, FileText, FolderOpen, Home, LogOut, Menu, Plus, Search, Settings, ShieldCheck, WalletCards, X, Upload, Download, RefreshCw, Pencil, Trash2, Printer, Paperclip, Wrench, Save, RotateCcw, CheckCircle2, Eye, SlidersHorizontal, CalendarDays, Bell, FireExtinguisher } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { roleLabel } from './lib/labels'
 import { date, money, statusLabel } from './lib/format'
@@ -11,18 +11,16 @@ import Modal, { useDialog } from './Modal'
 import { notify, noticeClass } from './Notifications'
 import { confirmDelete } from './ConfirmDelete'
 import { reportLoadErrors } from './lib/loadErrors'
-import { FunctionsHttpError } from '@supabase/supabase-js'
 import AuthScreen from './AuthScreen'
 import MfaGate from './MfaGate'
 import PrivacyNotice from './PrivacyNotice'
 import PasswordRecovery from './PasswordRecovery'
-import BuildingPermissionsPanel from './BuildingPermissionsPanel'
 // Pagine pesanti caricate su richiesta (code-splitting)
 const ImportImpiantiPage=lazy(()=>import('./ImportImpiantiPage'))
 const ImportInterventiPage=lazy(()=>import('./ImportInterventiPage'))
 const FireSafetyPage=lazy(()=>import('./FireSafetyPage'))
 const SchoolPortalPage=lazy(()=>import('./SchoolPortalPage'))
-const SchoolAdminPanel=lazy(()=>import('./SchoolAdminPanel'))
+const AdminPage=lazy(()=>import('./admin/AdminPage'))
 
 type Page='dashboard'|'edifici'|'richieste'|'interventi'|'intervento'|'fascicolo'|'report'|'amministrazione'|'import-impianti'|'import-interventi'|'manutenzioni'|'manutenzioni-scadenze'|'antincendio'
 type Building={id:string;codice_edificio:string;denominazione:string;indirizzo:string|null;comune:string|null;provincia:string|null;cap?:string|null;superficie:number|null;volume:number|null;anno_costruzione:number|null;tipologia_scolastica:string|null;centro_di_costo?:string|null;stato_immobile?:string|null}
@@ -33,7 +31,6 @@ const buildingStatusMeta=(s:string|null|undefined)=>({attivo:{label:'Attivo',cla
 const isManutentore=(a:Access[])=>a.some(x=>['manutentore','siservizi'].includes(x.ruolo))
 const isSiServizi=(a:Access[])=>a.some(x=>x.ruolo==='siservizi')
 const canWrite=(a:Access[])=>a.length>0
-const managedRoles=['admin_ente','rup','tecnico','amministrativo','direttore_lavori','auditor','consultatore','manutentore','siservizi']
 
 function NotificationBell({access,onOpen}:{access:Access[];onOpen:(page:Page,id?:string)=>void}){
  const enteId=access.find(x=>x.ente_id)?.ente_id||'';
@@ -235,7 +232,7 @@ function AppShell({session}:{session:any}){
  {canMenu('amministrazione')&&<Nav icon={<Settings/>} label="Amministrazione" active={page==='amministrazione'} onClick={()=>navigate('amministrazione')}/>}
  {canMenu('import_impianti')&&<><Nav icon={<Upload/>} label="Importazione impianti" active={page==='import-impianti'} onClick={()=>navigate('import-impianti')}/><Nav icon={<Upload/>} label="Importazione interventi" active={page==='import-interventi'} onClick={()=>navigate('import-interventi')}/></>}
  </nav><div className="sidebar-footer"><ShieldCheck size={16}/><span>{ente}</span></div></aside>
- <main className="main" id="contenuto-principale" tabIndex={-1}><Suspense fallback={<Loader/>}>{page==='dashboard'&&<DashboardPage access={access} onOpen={navigate} refresh={refresh}/>} {page==='edifici'&&<BuildingsPage access={access} refresh={refresh} setRefresh={setRefresh}/>} {page==='richieste'&&<RequestsPage access={access} refresh={refresh} setRefresh={setRefresh} initialId={selectedId}/>} {page==='interventi'&&<InterventionsPage access={access} onOpen={navigate} refresh={refresh} setRefresh={setRefresh}/>} {page==='intervento'&&selectedId&&<InterventionFile id={selectedId} access={access} onBack={()=>navigate('interventi')} refresh={refresh} setRefresh={setRefresh}/>} {page==='fascicolo'&&selectedId&&<BuildingFile id={selectedId} access={access} onBack={()=>navigate('fascicolo')} refresh={refresh} setRefresh={setRefresh}/>} {page==='fascicolo'&&!selectedId&&<BuildingFascicoliPage access={access} onOpen={navigate} refresh={refresh}/>} {page==='report'&&<ReportPage refresh={refresh}/>} {page==='manutenzioni-scadenze'&&<MaintenanceAlertsPage access={access} onOpen={navigate} refresh={refresh}/>} {page==='manutenzioni'&&<MaintenancePage access={access} refresh={refresh} setRefresh={setRefresh} initialBuildingId={selectedId} canOpenFire={canMenu('antincendio')}/>} {page==='antincendio'&&<FireSafetyPage access={access} initialSystemId={selectedId} canOpenMaintenance={canMenu('manutenzioni')}/>} {page==='amministrazione'&&<><AdminPage access={access}/>{access.some(x=>['superadmin','admin_ente'].includes(x.ruolo))&&<SchoolAdminPanel access={access}/>}</>} {page==='import-impianti'&&<ImportImpiantiPage access={access}/>} {page==='import-interventi'&&<ImportInterventiPage access={access}/>} </Suspense></main></div></div>
+ <main className="main" id="contenuto-principale" tabIndex={-1}><Suspense fallback={<Loader/>}>{page==='dashboard'&&<DashboardPage access={access} onOpen={navigate} refresh={refresh}/>} {page==='edifici'&&<BuildingsPage access={access} refresh={refresh} setRefresh={setRefresh}/>} {page==='richieste'&&<RequestsPage access={access} refresh={refresh} setRefresh={setRefresh} initialId={selectedId}/>} {page==='interventi'&&<InterventionsPage access={access} onOpen={navigate} refresh={refresh} setRefresh={setRefresh}/>} {page==='intervento'&&selectedId&&<InterventionFile id={selectedId} access={access} onBack={()=>navigate('interventi')} refresh={refresh} setRefresh={setRefresh}/>} {page==='fascicolo'&&selectedId&&<BuildingFile id={selectedId} access={access} onBack={()=>navigate('fascicolo')} refresh={refresh} setRefresh={setRefresh}/>} {page==='fascicolo'&&!selectedId&&<BuildingFascicoliPage access={access} onOpen={navigate} refresh={refresh}/>} {page==='report'&&<ReportPage refresh={refresh}/>} {page==='manutenzioni-scadenze'&&<MaintenanceAlertsPage access={access} onOpen={navigate} refresh={refresh}/>} {page==='manutenzioni'&&<MaintenancePage access={access} refresh={refresh} setRefresh={setRefresh} initialBuildingId={selectedId} canOpenFire={canMenu('antincendio')}/>} {page==='antincendio'&&<FireSafetyPage access={access} initialSystemId={selectedId} canOpenMaintenance={canMenu('manutenzioni')}/>} {page==='amministrazione'&&<AdminPage access={access} section={selectedId} onSection={id=>navigate('amministrazione',id)}/>} {page==='import-impianti'&&<ImportImpiantiPage access={access}/>} {page==='import-interventi'&&<ImportInterventiPage access={access}/>} </Suspense></main></div></div>
 }
 
 function Nav({icon,label,active,onClick}:{icon:any;label:string;active:boolean;onClick:()=>void}){return <button className={'nav-item '+(active?'active':'')} onClick={onClick}>{icon}<span>{label}</span>{active&&<ChevronRight size={15}/>}</button>}
@@ -727,273 +724,6 @@ function EditableActsPanel({id,enteId,write,canDelete,refresh,setRefresh}:{id:st
  </section>
 }function EditableCollaudoPanel(p:any){return <EditablePanel {...p} title="Collaudo / CRE" table="colluadi" columns={['tipo','data_nomina','data_inizio','data_fine','esito']} fields={collaudoFields} baseInsert={{intervento_id:p.id}} query={()=>supabase.from('colluadi').select('*').eq('intervento_id',p.id).order('data_nomina',{ascending:false})}/>}
 function ReportPage({refresh}:{refresh:number}){const [rows,setRows]=useState<any[]>([]);const [loading,setLoading]=useState(true);useEffect(()=>{let cancelled=false;setLoading(true);supabase.from('dashboard_avanzamento').select('*').order('prossima_scadenza',{ascending:true}).then(r=>{if(cancelled)return;reportLoadErrors('il report di avanzamento',r);setRows(r.data||[]);setLoading(false)});return()=>{cancelled=true}},[refresh]);return <PageHead title="Report" subtitle="Monitoraggio sintetico di avanzamento e scadenze."><section className="card table-card">{loading?<Loader/>:!rows.length?<Empty title="Nessun intervento da monitorare" text="Il report si popola quando sono presenti interventi con fasi e scadenze."/>:<table><thead><tr><th>Intervento</th><th>Titolo</th><th>Stato</th><th>Avanzamento</th><th>Prossima scadenza</th></tr></thead><tbody>{rows.map(x=><tr key={x.intervento_id}><td>{x.codice_intervento}</td><td>{x.titolo}</td><td><span className={'badge '+statusClass(x.stato)}>{statusLabel(x.stato)}</span></td><td>{Number(x.avanzamento||0).toFixed(0)}%</td><td>{date(x.prossima_scadenza)}</td></tr>)}</tbody></table>}</section></PageHead>}
-function DashboardConfig({access}:{access:Access[]}){
- const [rows,setRows]=useState<any[]>([]);const [loading,setLoading]=useState(false);const [msg,setMsg]=useState('');
- const enteId=access[0]?.ente_id;const canAdmin=access.some(x=>['superadmin','admin_ente'].includes(x.ruolo));
- const load=async()=>{if(!enteId)return;const {data,error}=await supabase.from('dashboard_config').select('id,dashboard_key,titolo,ordine,visibile').eq('ente_id',enteId).order('ordine');if(error)setMsg(error.message);else setRows(data||[])};
- useEffect(()=>{load()},[enteId]);
- const move=async(i:number,dir:number)=>{const j=i+dir;if(j<0||j>=rows.length)return;const next=[...rows];[next[i],next[j]]=[next[j],next[i]];setRows(next);setLoading(true);for(let k=0;k<next.length;k++)await supabase.from('dashboard_config').update({ordine:k+1}).eq('id',next[k].id);setLoading(false);setMsg('Ordine dashboard aggiornato.')};
- const toggle=async(i:number)=>{const row=rows[i];const {error}=await supabase.from('dashboard_config').update({visibile:!row.visibile}).eq('id',row.id);if(error)setMsg(error.message);else{const next=[...rows];next[i]={...row,visibile:!row.visibile};setRows(next);setMsg('Visibilità aggiornata.')}};
- return <section className="admin-section card"><div className="card-head"><div><h2>Configurazione dashboard</h2><p>Imposta l'ordine e la visibilità delle dashboard nella Home.</p></div><SlidersHorizontal size={20}/></div>{msg&&<div className={noticeClass(msg)} role="status">{msg}</div>}{loading&&<div className="notice">Salvataggio in corso…</div>}<div className="dashboard-config-list">{rows.map((r,i)=><div className={'dashboard-config-row '+(!r.visibile?'disabled':'')} key={r.id}><div className="dashboard-order">{i+1}</div><div className="dashboard-config-main"><strong>{r.titolo}</strong><span>{r.visibile?'Visibile nella Home':'Nascosta nella Home'}</span></div><div className="dashboard-config-actions">{canAdmin&&<><button className="icon-btn dark-icon" disabled={i===0||loading} onClick={()=>move(i,-1)} title="Sposta su" aria-label="Sposta su">↑</button><button className="icon-btn dark-icon" disabled={i===rows.length-1||loading} onClick={()=>move(i,1)} title="Sposta giù" aria-label="Sposta giù">↓</button><button className={'btn '+(r.visibile?'secondary':'primary')} disabled={loading} onClick={()=>toggle(i)}>{r.visibile?'Nascondi':'Mostra'}</button></>}</div></div>)}</div></section>
-}
-
-function SystemTypesAdmin({access}:{access:Access[]}){
- const [rows,setRows]=useState<any[]>([]);const [form,setForm]=useState<any>({id:'',codice:'',denominazione:'',categoria:'Impianti',descrizione:'',attivo:true,gestione_manutenzione:true,gestione_scadenze:true,gestione_documenti:true,gestione_alert:true,ordinamento:0});const [msg,setMsg]=useState('');
- const enteId=access.find(x=>x.ruolo==='superadmin')?.ente_id||access[0]?.ente_id||'';const canAdmin=access.some(x=>['superadmin','admin_ente'].includes(x.ruolo));
- const load=async()=>{if(!enteId)return;const {data,error}=await supabase.from('tipologie_impianto').select('*').eq('ente_id',enteId).order('ordinamento').order('denominazione');if(error){setMsg(error.message);return}setRows(data||[])};
- useEffect(()=>{void load()},[enteId]);
- const reset=()=>setForm({id:'',codice:'',denominazione:'',categoria:'Impianti',descrizione:'',attivo:true,gestione_manutenzione:true,gestione_scadenze:true,gestione_documenti:true,gestione_alert:true,ordinamento:0});
- const save=async(e:any)=>{e.preventDefault();const codice=String(form.codice||'').trim().toUpperCase().replace(/[^A-Z0-9_]+/g,'_');const denominazione=String(form.denominazione||'').trim();if(!codice||!denominazione){setMsg('Codice e denominazione sono obbligatori.');return}const payload={ente_id:enteId,codice,denominazione,categoria:String(form.categoria||'Altro').trim(),descrizione:String(form.descrizione||'').trim()||null,attivo:!!form.attivo,gestione_manutenzione:!!form.gestione_manutenzione,gestione_scadenze:!!form.gestione_scadenze,gestione_documenti:!!form.gestione_documenti,gestione_alert:!!form.gestione_alert,ordinamento:Number(form.ordinamento||0)||0};const r=form.id?await supabase.from('tipologie_impianto').update(payload).eq('id',form.id):await supabase.from('tipologie_impianto').insert(payload);if(r.error){setMsg('Salvataggio non riuscito: '+r.error.message);return}setMsg(form.id?'Tipologia aggiornata.':'Tipologia aggiunta.');reset();await load()};
- const toggle=async(x:any)=>{const r=await supabase.from('tipologie_impianto').update({attivo:!x.attivo}).eq('id',x.id);if(r.error)setMsg(r.error.message);else await load()};
- if(!canAdmin)return <div className="card"><div className="notice">La configurazione delle tipologie impianto è riservata agli amministratori dell'ente.</div></div>;
- return <div className="card"><div className="card-head"><div><h2>Catalogo impianti</h2><p>Le tipologie attive compaiono automaticamente nel censimento e negli alert.</p></div><Wrench size={20}/></div>{msg&&<div className={noticeClass(msg)} role="status">{msg}</div>}<form className="form-grid" onSubmit={save}><label>Codice<input value={form.codice} onChange={e=>setForm({...form,codice:e.target.value})} placeholder="FOTOVOLTAICO" required/></label><label>Denominazione<input value={form.denominazione} onChange={e=>setForm({...form,denominazione:e.target.value})} required/></label><label>Categoria<input value={form.categoria} onChange={e=>setForm({...form,categoria:e.target.value})}/></label><label>Ordinamento<input type="number" value={form.ordinamento||''} onChange={e=>setForm({...form,ordinamento:e.target.value})}/></label><label className="span-2">Descrizione<input value={form.descrizione} onChange={e=>setForm({...form,descrizione:e.target.value})}/></label><div className="form-grid span-2"><label className="permission-check"><input type="checkbox" checked={form.attivo} onChange={e=>setForm({...form,attivo:e.target.checked})}/> Attiva</label><label className="permission-check"><input type="checkbox" checked={form.gestione_manutenzione} onChange={e=>setForm({...form,gestione_manutenzione:e.target.checked})}/> Manutenzioni</label><label className="permission-check"><input type="checkbox" checked={form.gestione_scadenze} onChange={e=>setForm({...form,gestione_scadenze:e.target.checked})}/> Scadenze</label><label className="permission-check"><input type="checkbox" checked={form.gestione_documenti} onChange={e=>setForm({...form,gestione_documenti:e.target.checked})}/> Documenti</label><label className="permission-check"><input type="checkbox" checked={form.gestione_alert} onChange={e=>setForm({...form,gestione_alert:e.target.checked})}/> Alert</label></div><div className="form-actions span-2"><button className="btn primary"><Plus size={15}/> {form.id?'Salva modifica':'Aggiungi tipologia'}</button>{form.id&&<button type="button" className="btn secondary" onClick={reset}>Annulla</button>}</div></form><div className="mini-list">{rows.map(x=><div className="mini-row" key={x.id}><div><strong>{x.denominazione}</strong><span>{x.codice} · {x.categoria} · {x.attivo?'Attiva':'Disattiva'}</span></div><div className="table-actions"><button className="btn secondary" onClick={()=>setForm(x)}>Modifica</button><button className={'btn '+(x.attivo?'secondary':'primary')} onClick={()=>toggle(x)}>{x.attivo?'Disabilita':'Abilita'}</button></div></div>)}</div></div>
-}
-
-function AdminPage({access}:{access:Access[]}){
- const [users,setUsers]=useState<any[]>([]);
- const [entities,setEntities]=useState<any[]>([]);
- const [buildings,setBuildings]=useState<any[]>([]);
- const [form,setForm]=useState({user_id:'',ente_id:'',ruolo:'tecnico'});
-
- const [entity,setEntity]=useState({id:'',denominazione:'',codice_ipa:'',codice_fiscale:'',tipo_ente:'',pec:'',email:'',telefono:'',attivo:true,logo_path:null as string|null,ui_palette:'blue'});
- const [savingEntity,setSavingEntity]=useState(false);
- const [logoFile,setLogoFile]=useState<File|null>(null);const [removeLogo,setRemoveLogo]=useState(false);const [logoPreview,setLogoPreview]=useState('');
- const [openAdminSections,setOpenAdminSections]=useState<Record<string,boolean>>({});
- const [entityMessage,setEntityMessage]=useState('');
- const [entityMessageType,setEntityMessageType]=useState<'success'|'error'>('success');
- const [userModal,setUserModal]=useState(false);
- const [mfaResetUser,setMfaResetUser]=useState<any|null>(null);const [mfaResetting,setMfaResetting]=useState(false);
- const [editingUser,setEditingUser]=useState<any|null>(null);
- const [userSaving,setUserSaving]=useState(false);
- const [userMessage,setUserMessage]=useState('');
- const [permRows,setPermRows]=useState<any[]>([]);
- const [rolePermRows,setRolePermRows]=useState<any[]>([]);
- const rolePermissionResources=[['edifici','Edifici'],['impianti','Impianti (esclusi antincendio)'],['fascicoli','Fascicoli'],['interventi','Lavori e servizi'],['richieste','Richieste di intervento'],['manutenzioni','Manutenzioni (escluse antincendio)'],['antincendio','Impianti antincendio'],['antincendio_manutenzioni','Controlli e documenti antincendio']];
- const menuPermissionResources=[['dashboard','Dashboard'],['edifici','Edifici'],['richieste','Richieste di intervento'],['interventi','Lavori e servizi'],['fascicoli','Fascicoli'],['report','Report'],['manutenzioni','Manutenzioni'],['antincendio','Impianti antincendio'],['amministrazione','Amministrazione'],['import_impianti','Importazione impianti']];
- const [selectedPermUser,setSelectedPermUser]=useState('');
- const [permForm,setPermForm]=useState({can_view:true,can_create:true,can_update:true,can_delete:true,can_documents:true});
- const [userPermRows,setUserPermRows]=useState<any[]>([]);
- useEffect(()=>{if(!logoFile){setLogoPreview('');return}const url=URL.createObjectURL(logoFile);setLogoPreview(url);return()=>URL.revokeObjectURL(url)},[logoFile]);
- const toggleAdminSection=(key:string)=>setOpenAdminSections(prev=>({...prev,[key]:!prev[key]}));
- const openAndScrollAdmin=(key:string,id:string)=>{setOpenAdminSections(prev=>({...prev,[key]:true}));window.setTimeout(()=>document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'}),0)};
- const userPermissionResources=rolePermissionResources;
- const [auditRows,setAuditRows]=useState<any[]>([]);
- const [requestDomains,setRequestDomains]=useState<any[]>([]);const [domainForm,setDomainForm]=useState({id:'',codice:'',denominazione:'',attivo:true});const [domainMessage,setDomainMessage]=useState('');
-
- const manage=access.some(x=>['superadmin','admin_ente'].includes(x.ruolo));
- const superadmin=access.some(x=>x.ruolo==='superadmin');
- const currentEnteId=access.find(x=>x.ruolo==='superadmin')?.ente_id||access[0]?.ente_id||'';
- const load=async()=>{
-   if(!currentEnteId)return;
-   const [a,b,c,d,e]=await Promise.all([
-     supabase.from('profiles').select('id,nome,cognome,email,telefono,attivo').order('cognome'),
-     supabase.from('enti').select('id,denominazione').order('denominazione'),
-     supabase.from('enti').select('id,denominazione,codice_ipa,codice_fiscale,tipo_ente,pec,email,telefono,attivo,logo_path,ui_palette').eq('id',currentEnteId).maybeSingle(),
-     supabase.from('edifici').select('id,codice_edificio,denominazione').eq('ente_id',currentEnteId).order('denominazione'),
-     supabase.from('ambiti_richiesta_intervento').select('id,codice,denominazione,attivo').order('denominazione')
-   ]);
-   if(a.error)console.error('Errore caricamento profili:',a.error);
-   if(b.error)console.error('Errore caricamento enti:',b.error);
-   if(c.error)console.error('Errore caricamento anagrafica ente:',c.error);
-   if(d.error)console.error('Errore caricamento edifici:',d.error);
-   if(e.error)console.error('Errore caricamento ambiti:',e.error);
-   setUsers(a.data||[]);setEntities(b.data||[]);setBuildings(d.data||[]);setRequestDomains(e.data||[]);
-   if(c.data)setEntity(c.data);
-   if(manage)await loadManagedUsers();
- };
- const saveRequestDomain=async(e:any)=>{
-   e.preventDefault();setDomainMessage('');
-   const codice=String(domainForm.codice||'').trim().toUpperCase().replace(/[^A-Z0-9_]+/g,'_');const denominazione=String(domainForm.denominazione||'').trim();
-   if(!codice||!denominazione){setDomainMessage('Codice e denominazione sono obbligatori.');return}
-   const payload={codice,denominazione,attivo:domainForm.attivo};
-   const result=domainForm.id?await supabase.from('ambiti_richiesta_intervento').update(payload).eq('id',domainForm.id):await supabase.from('ambiti_richiesta_intervento').insert(payload);
-   if(result.error){setDomainMessage('Salvataggio non riuscito: '+result.error.message);return}
-   setDomainForm({id:'',codice:'',denominazione:'',attivo:true});setDomainMessage(domainForm.id?'Ambito modificato.':'Ambito aggiunto.');await load();
- };
- const deleteRequestDomain=async(x:any)=>{
-   if(!await confirmDelete('Disattivare l’ambito "'+x.denominazione+'"? Le richieste già classificate conserveranno il collegamento.'))return;
-   const {error}=await supabase.from('ambiti_richiesta_intervento').update({attivo:false}).eq('id',x.id);if(error){setDomainMessage('Operazione non riuscita: '+error.message);return}setDomainMessage('Ambito disattivato.');await load();
- };
- const loadManagedUsers=async()=>{
-   const {data,error}=await supabase.functions.invoke('admin-users',{body:{action:'list'}});
-   if(error){console.error('Errore elenco utenti:',error);setUserMessage('Elenco utenti non disponibile: '+error.message);return}
-   if(data?.error){setUserMessage('Elenco utenti non disponibile: '+data.error);return}
-   setUsers(data?.users||[]);
- };
- const loadPermissions=async()=>{if(!manage||!currentEnteId)return;const {data,error}=await supabase.from('permessi_utenti').select('id,user_id,ente_id,can_view,can_create,can_update,can_delete,can_documents,can_admin').eq('ente_id',currentEnteId);if(error)console.error('Errore caricamento privilegi:',error);setPermRows(data||[]);const rr=await supabase.from('permessi_ruoli').select('id,ente_id,ruolo,risorsa,can_view,can_create,can_update,can_delete,can_documents,can_admin').eq('ente_id',currentEnteId).order('ruolo').order('risorsa');if(rr.error)console.error('Errore caricamento privilegi per ruolo:',rr.error);else setRolePermRows(rr.data||[])};
- const loadUserPermissionOverrides=async(uid:string)=>{
-   if(!manage||!currentEnteId||!uid){setUserPermRows([]);return}
-   const {data,error}=await supabase.from('permessi_utenti_risorse').select('id,user_id,ente_id,risorsa,can_view,can_create,can_update,can_delete,can_documents,can_admin').eq('ente_id',currentEnteId).eq('user_id',uid).order('risorsa');
-   if(error){console.error('Errore caricamento privilegi individuali:',error);setUserPermRows([]);return}
-   setUserPermRows(data||[]);
- };
- const selectedManagedUser=users.find(u=>u.id===selectedPermUser);
- const selectedUserRoles=(selectedManagedUser?.roles||[]).filter((r:any)=>r.ente_id===currentEnteId).map((r:any)=>r.ruolo);
- const inheritedPermission=(resource:string)=>{
-   const rows=rolePermRows.filter(x=>x.risorsa===resource&&selectedUserRoles.includes(x.ruolo));
-   return {can_view:rows.some(x=>x.can_view),can_create:rows.some(x=>x.can_create),can_update:rows.some(x=>x.can_update),can_delete:rows.some(x=>x.can_delete),can_documents:rows.some(x=>x.can_documents),can_admin:rows.some(x=>x.can_admin)};
- };
- const effectiveUserPermission=(resource:string)=>userPermRows.find(x=>x.risorsa===resource)||inheritedPermission(resource);
- const saveUserPermission=async(resource:string,field:string,value:boolean)=>{
-   if(!selectedPermUser||!currentEnteId)return;
-   const current=effectiveUserPermission(resource);
-   const payload={ente_id:currentEnteId,user_id:selectedPermUser,risorsa:resource,can_view:current.can_view,can_create:current.can_create,can_update:current.can_update,can_delete:current.can_delete,can_documents:current.can_documents,can_admin:current.can_admin,[field]:value};
-   const {data,error}=await supabase.from('permessi_utenti_risorse').upsert(payload,{onConflict:'ente_id,user_id,risorsa'}).select().single();
-   if(error){alert('Salvataggio privilegio individuale non riuscito: '+error.message);return}
-   setUserPermRows(prev=>{const found=prev.some(x=>x.risorsa===resource);return found?prev.map(x=>x.risorsa===resource?{...x,...data}:x):[...prev,data]});
- };
- const resetUserResourcePermission=async(resource:string)=>{
-   if(!selectedPermUser||!currentEnteId)return;
-   const {error}=await supabase.from('permessi_utenti_risorse').delete().eq('ente_id',currentEnteId).eq('user_id',selectedPermUser).eq('risorsa',resource);
-   if(error){alert('Ripristino privilegio non riuscito: '+error.message);return}
-   setUserPermRows(prev=>prev.filter(x=>x.risorsa!==resource));
- };
- const resetAllUserPermissions=async()=>{
-   if(!selectedPermUser||!currentEnteId)return;
-   if(!confirm('Ripristinare per questo utente tutti i privilegi ereditati dal ruolo?'))return;
-   const {error}=await supabase.from('permessi_utenti_risorse').delete().eq('ente_id',currentEnteId).eq('user_id',selectedPermUser);
-   if(error){alert('Ripristino privilegi non riuscito: '+error.message);return}
-   setUserPermRows([]);
- };
- const loadAudit=async()=>{if(!manage||!currentEnteId)return;const {data,error}=await supabase.from('audit_log').select('id,timestamp,user_id,azione,tabella,record_id,valore_precedente,valore_nuovo').eq('ente_id',currentEnteId).order('timestamp',{ascending:false}).limit(100);if(error){console.error('Errore caricamento log:',error);return}setAuditRows(data||[])};
- useEffect(()=>{void load();void loadPermissions();void loadAudit()},[currentEnteId,manage]);
- useEffect(()=>{if(selectedPermUser&&manage)void loadUserPermissionOverrides(selectedPermUser)},[selectedPermUser,currentEnteId,manage]);
-
- async function assign(e:any){
-   e.preventDefault();
-   if(!form.user_id||!form.ente_id||!form.ruolo){alert('Compila Utente, Ente e Ruolo.');return}
-   const {error}=await supabase.from('user_roles').upsert(form,{onConflict:'user_id,ente_id,ruolo'});
-   if(error){console.error('Errore assegnazione ruolo:',error);alert('Errore assegnazione ruolo: '+error.message);return}
-   alert('Ruolo assegnato correttamente.');
-   const assignedUser=form.user_id;
-   setForm({user_id:'',ente_id:'',ruolo:'tecnico'});
-   await loadManagedUsers();
-   setSelectedPermUser(assignedUser);
-   await loadUserPermissionOverrides(assignedUser);
- }
- async function saveEntity(e:any){
-   e.preventDefault();setEntityMessage('');
-   const entityId=currentEnteId;
-   if(!entityId||!String(entity.denominazione??'').trim()){setEntityMessageType('error');setEntityMessage('Impossibile salvare: ente non identificato oppure denominazione mancante.');return}
-   if(logoFile&&(!logoFile.type.startsWith('image/')||logoFile.size>2*1024*1024)){setEntityMessageType('error');setEntityMessage('Il logo deve essere un’immagine PNG, JPG, WEBP o SVG di dimensione massima 2 MB.');return}
-   setSavingEntity(true);
-   const oldLogoPath=entity.logo_path||null;let uploadedLogoPath:string|null=null;
-   try{
-     if(logoFile){
-       const ext=(logoFile.name.split('.').pop()||'png').toLowerCase().replace(/[^a-z0-9]/g,'');
-       const path=entityId+'/logo-'+Date.now()+'.'+(ext||'png');
-       const upload=await supabase.storage.from('ente-logos').upload(path,logoFile,{upsert:false,contentType:logoFile.type||'image/png'});
-       if(upload.error)throw new Error('Caricamento logo non riuscito: '+upload.error.message);
-       uploadedLogoPath=path;
-     }
-     const nextLogoPath=uploadedLogoPath||(removeLogo?null:oldLogoPath);
-     const textValue=(value:any)=>String(value??'').trim();const payload={denominazione:textValue(entity.denominazione),codice_ipa:textValue(entity.codice_ipa)||null,codice_fiscale:textValue(entity.codice_fiscale)||null,tipo_ente:textValue(entity.tipo_ente)||null,pec:textValue(entity.pec)||null,email:textValue(entity.email)||null,telefono:textValue(entity.telefono)||null,attivo:!!entity.attivo,logo_path:nextLogoPath,ui_palette:entity.ui_palette||'blue'};
-     const updateResult=await supabase.from('enti').update(payload).eq('id',entityId).select('id,denominazione,codice_ipa,codice_fiscale,tipo_ente,pec,email,telefono,attivo,logo_path,ui_palette').single();
-     if(updateResult.error)throw new Error(updateResult.error.message);
-     if(!updateResult.data)throw new Error('Il database non ha restituito l’ente aggiornato.');
-     if(oldLogoPath&&oldLogoPath!==nextLogoPath)await supabase.storage.from('ente-logos').remove([oldLogoPath]);
-     setEntity(updateResult.data);setEntities(prev=>prev.map(x=>x.id===updateResult.data!.id?{...x,denominazione:updateResult.data!.denominazione}:x));
-     window.dispatchEvent(new CustomEvent('entity-branding-updated',{detail:updateResult.data}));
-     setLogoFile(null);setRemoveLogo(false);
-     setEntityMessageType('success');setEntityMessage('✓ Anagrafica ente salvata correttamente nel database.');
-   }catch(err:any){
-     if(uploadedLogoPath)await supabase.storage.from('ente-logos').remove([uploadedLogoPath]);
-     const msg=err?.message||String(err);console.error('Errore salvataggio anagrafica ente:',err);
-     setEntityMessageType('error');setEntityMessage('Salvataggio non riuscito: '+msg);
-   }finally{setSavingEntity(false)}
- }
- async function saveUser(e:any){
-   e.preventDefault();setUserSaving(true);setUserMessage('');
-   const f=new FormData(e.currentTarget);
-   const payload:any={
-     action:editingUser?'update':'create',
-     user_id:editingUser?.id,
-     nome:String(f.get('nome')||'').trim(),
-     cognome:String(f.get('cognome')||'').trim(),
-     email:String(f.get('email')||'').trim(),
-     telefono:String(f.get('telefono')||'').trim(),
-     password:String(f.get('password')||''),
-     ente_id:String(f.get('ente_id')||''),
-     ruolo:String(f.get('ruolo')||(editingUser?'':'tecnico')),
-     attivo:f.get('attivo')==='on'
-   };
-   if(!editingUser&&!payload.password){setUserMessage('Per un nuovo utente la password è obbligatoria (minimo 8 caratteri).');setUserSaving(false);return}
-   try{
-     const {data,error}=await supabase.functions.invoke('admin-users',{body:payload});
-     if(error){if(error instanceof FunctionsHttpError){try{const body=await error.context.json();throw new Error(body?.error||body?.message||error.message)}catch(inner:any){throw inner instanceof Error?inner:new Error(error.message)}}throw new Error(error.message)}
-     if(data?.error)throw new Error(data.error);
-     setUserModal(false);setEditingUser(null);setUserMessage(editingUser?'Utente modificato correttamente.':'Utente creato correttamente.');await loadManagedUsers();
-   }catch(err:any){console.error('Errore gestione utente:',err);setUserMessage('Operazione non riuscita: '+(err?.message||String(err)))}finally{setUserSaving(false)}
- }
- async function removeUser(u:any){
-   if(!await confirmDelete('Eliminare definitivamente l\'utente "'+(u.email||'')+'"? L\'operazione elimina anche le associazioni applicative dell\'utente.'))return;
-   const {data,error}=await supabase.functions.invoke('admin-users',{body:{action:'delete',user_id:u.id,ente_id:u.roles?.[0]?.ente_id||currentEnteId}});
-   if(error||data?.error){alert('Eliminazione non riuscita: '+(data?.error||error?.message||'errore'));return}
-   setUserMessage('Utente eliminato correttamente.');await loadManagedUsers();
- }
- async function resetUserMfa(){
-   const u=mfaResetUser;if(!u)return;setMfaResetting(true);
-   try{
-     const {data,error}=await supabase.functions.invoke('admin-users',{body:{action:'mfa_reset',user_id:u.id,ente_id:u.roles?.find((r:any)=>r.ente_id===currentEnteId)?.ente_id||u.roles?.[0]?.ente_id||currentEnteId}});
-     if(error){let msg=error.message;if(error instanceof FunctionsHttpError){try{const b=await error.context.json();msg=b?.error||b?.message||msg}catch{}}throw new Error(msg)}
-     if(data?.error)throw new Error(data.error);
-     setMfaResetUser(null);notify('Verifica in due passaggi azzerata per '+(u.email||'l\'utente')+(data?.fattori_rimossi===0?' (non era configurata).':'.'),'success');await loadManagedUsers();
-   }catch(err:any){notify('Azzeramento non riuscito: '+(err?.message||String(err)),'error')}finally{setMfaResetting(false)}
- }
- const openNewUser=()=>{setEditingUser(null);setUserMessage('');setUserModal(true)};
- const openEditUser=(u:any)=>{
-   const r=u.roles?.find((x:any)=>!['dirigente_scolastico','delegato_scolastico'].includes(x.ruolo));const rs=r||u.roles?.[0];
-   setEditingUser({...u,ente_id:rs?.ente_id||currentEnteId,ruolo:r?.ruolo||''});
-   setUserMessage('');setUserModal(true);
- };
- async function savePermissions(e:any){e.preventDefault();if(!selectedPermUser)return;const {error}=await supabase.from('permessi_utenti').upsert({ente_id:currentEnteId,user_id:selectedPermUser,...permForm},{onConflict:'ente_id,user_id'});if(error){alert('Errore salvataggio privilegi: '+error.message);return}alert('Privilegi utente salvati.');await loadPermissions()}
- const resetPermissions=async()=>{if(!selectedPermUser)return;if(!confirm('Ripristinare i privilegi predefiniti per questo utente?'))return;const {error}=await supabase.from('permessi_utenti').delete().eq('ente_id',currentEnteId).eq('user_id',selectedPermUser);if(error){alert('Errore ripristino privilegi: '+error.message);return}setPermForm({can_view:true,can_create:true,can_update:true,can_delete:true,can_documents:true});await loadPermissions()};
- const selectPermissionUser=(uid:string)=>{setSelectedPermUser(uid);void loadUserPermissionOverrides(uid)};
- const setField=(name:string,value:any)=>setEntity((p:any)=>({...p,[name]:value}));
- const roleText=(u:any)=>u.roles?.length?u.roles.map((r:any)=>r.ruolo+' — '+(r.ente||'')).join(' | '):'Nessun ruolo';
- return <PageHead title="Amministrazione" subtitle="Configurazione del sistema, classificazione delle richieste, gestione degli accessi e tracciamento delle attività.">
-   <div className="admin-section-nav"><button onClick={()=>openAndScrollAdmin('dashboard','admin-dashboard')}>Configurazione dashboard</button><button onClick={()=>openAndScrollAdmin('ambiti','admin-ambiti')}>Ambiti richieste</button><button onClick={()=>openAndScrollAdmin('accessi','admin-accessi')}>Utenti, ruoli e permessi</button><button onClick={()=>openAndScrollAdmin('audit','admin-audit')}>Registro modifiche</button><button onClick={()=>openAndScrollAdmin('impianti','admin-impianti')}>Tipologie impianto</button></div><section id="admin-impianti" className="admin-section-group"><div className="admin-section-header accordion-trigger" role="button" tabIndex={0} aria-expanded={!!openAdminSections.impianti} onClick={()=>toggleAdminSection('impianti')} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleAdminSection('impianti')}}}><div><span className="eyebrow">2 · Impianti</span><h2>Tipologie impianto</h2><p>Abilita e configura le tipologie di impianto gestite dall’ente.</p></div><div className="accordion-icon"><Wrench size={22}/><ChevronDown size={18} className={openAdminSections.impianti?'is-open':''}/></div></div>{openAdminSections.impianti&&<SystemTypesAdmin access={access}/>}</section>
-
-   <section id="admin-dashboard" className="admin-section-group"><div className="admin-section-header accordion-trigger" role="button" tabIndex={0} aria-expanded={!!openAdminSections.dashboard} onClick={()=>toggleAdminSection('dashboard')} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleAdminSection('dashboard')}}}><div><span className="eyebrow">1 · Configurazione</span><h2>Configurazione dashboard</h2><p>Ordina e abilita le dashboard visualizzate nella Home dell'ente.</p></div><div className="accordion-icon"><BarChart3 size={22}/><ChevronDown size={18} className={openAdminSections.dashboard?'is-open':''}/></div></div>{openAdminSections.dashboard&&<DashboardConfig access={access}/>}</section>
-   <section id="admin-ambiti" className="admin-section-group"><div className="admin-section-header accordion-trigger" role="button" tabIndex={0} aria-expanded={!!openAdminSections.ambiti} onClick={()=>toggleAdminSection('ambiti')} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleAdminSection('ambiti')}}}><div><span className="eyebrow">3 · Classificazione</span><h2>Ambiti delle richieste di intervento</h2><p>Gestisci le categorie utilizzabili per classificare le segnalazioni degli istituti.</p></div><div className="accordion-icon"><SlidersHorizontal size={22}/><ChevronDown size={18} className={openAdminSections.ambiti?'is-open':''}/></div></div>{openAdminSections.ambiti&&<div className="card request-domain-admin"><div className="card-head"><div><h2>Ambiti delle richieste di intervento</h2><p>Gestisci le categorie utilizzabili nella classificazione delle richieste.</p></div><SlidersHorizontal size={20}/></div>{manage&&<form className="domain-form" onSubmit={saveRequestDomain}><input placeholder="CODICE_INTERNO" value={domainForm.codice} onChange={e=>setDomainForm({...domainForm,codice:e.target.value})}/><input placeholder="Denominazione dell’ambito" value={domainForm.denominazione} onChange={e=>setDomainForm({...domainForm,denominazione:e.target.value})}/><label className="checkbox-label"><input type="checkbox" checked={domainForm.attivo} onChange={e=>setDomainForm({...domainForm,attivo:e.target.checked})}/> Attivo</label><button className="btn primary"><Plus size={15}/>{domainForm.id?'Salva modifica':'Aggiungi ambito'}</button>{domainForm.id&&<button type="button" className="btn secondary" onClick={()=>setDomainForm({id:'',codice:'',denominazione:'',attivo:true})}>Annulla</button>}</form>}{domainMessage&&<div className="notice success">{domainMessage}</div>}<div className="domain-list">{requestDomains.map(x=><div className={'domain-row '+(!x.attivo?'disabled':'')} key={x.id}><div><b>{x.codice}</b><span>{x.denominazione}</span></div><span className={'badge '+(x.attivo?'green':'gray')}>{x.attivo?'Attivo':'Disattivo'}</span>{manage&&<div className="row-actions"><button className="icon-btn dark-icon" onClick={()=>setDomainForm({id:x.id,codice:x.codice,denominazione:x.denominazione,attivo:x.attivo})} aria-label="Modifica ambito" title="Modifica ambito"><Pencil size={15}/></button>{x.attivo&&<button className="icon-btn dark-icon" onClick={()=>deleteRequestDomain(x)} aria-label="Elimina ambito" title="Elimina ambito"><Trash2 size={15}/></button>}</div>}</div>)}</div></div>}</section>
-   <section id="admin-accessi" className="admin-section-group"><div className="admin-section-header accordion-trigger" role="button" tabIndex={0} aria-expanded={!!openAdminSections.accessi} onClick={()=>toggleAdminSection('accessi')} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleAdminSection('accessi')}}}><div><span className="eyebrow">4 · Gestione accessi</span><h2>Anagrafica ente, utenti, ruoli e permessi</h2><p>Gestisci l'anagrafica dell'ente e le autorizzazioni degli utenti applicativi.</p></div><div className="accordion-icon"><ShieldCheck size={22}/><ChevronDown size={18} className={openAdminSections.accessi?'is-open':''}/></div></div>{openAdminSections.accessi&&<><div className="admin-subnav">
-    <button className="admin-subnav-item" onClick={()=>document.getElementById('admin-ente')?.scrollIntoView({behavior:'smooth',block:'start'})}><Building2 size={16}/> Anagrafica ente</button>
-    <button className="admin-subnav-item" onClick={()=>document.getElementById('admin-utenti')?.scrollIntoView({behavior:'smooth',block:'start'})}><UserCog size={16}/> Utenti</button><button className="admin-subnav-item" onClick={()=>document.getElementById('admin-ruoli')?.scrollIntoView({behavior:'smooth',block:'start'})}><ShieldCheck size={16}/> Ruoli</button>
-    <button className="admin-subnav-item" onClick={()=>document.getElementById('admin-permessi')?.scrollIntoView({behavior:'smooth',block:'start'})}><Settings size={16}/> Permessi</button><button className="admin-subnav-item" onClick={()=>document.getElementById('admin-permessi-utenti')?.scrollIntoView({behavior:'smooth',block:'start'})}><UserCog size={16}/> Privilegi utente</button><button className="admin-subnav-item" onClick={()=>document.getElementById('admin-permessi-edifici')?.scrollIntoView({behavior:'smooth',block:'start'})}><Building2 size={16}/> Permessi per edificio</button>
-    <button className="admin-subnav-item" onClick={()=>document.getElementById('admin-audit')?.scrollIntoView({behavior:'smooth',block:'start'})}><History size={16}/> Registro modifiche</button>
-   </div>
-   <div className="content-grid">
-    <section className="card"><div className="card-head"><div><h2>Accesso corrente</h2><p>Autorizzazioni applicate dal database tramite RLS.</p></div><ShieldCheck size={20}/></div>{access.length?<table><thead><tr><th>Ente</th><th>Ruolo</th></tr></thead><tbody>{access.map((x,i)=><tr key={i}><td>{x.ente}</td><td><span className="badge blue">{x.ruolo}</span></td></tr>)}</tbody></table>:<div className="notice warning"><CircleAlert size={18}/> Nessun ruolo associato.</div>}</section>
-    {manage&&<section id="admin-ente" className="card"><div className="card-head"><div><h2>Anagrafica ente</h2><p>Dati identificativi, recapiti, logo e aspetto dell’ente.</p></div><Building2 size={20}/></div><form className="form-grid" onSubmit={saveEntity}><label className="span-2">Denominazione<input value={entity.denominazione} onChange={e=>setField('denominazione',e.target.value)} required/></label><label>Codice IPA<input value={entity.codice_ipa||''} onChange={e=>setField('codice_ipa',e.target.value)}/></label><label>Codice fiscale<input value={entity.codice_fiscale||''} onChange={e=>setField('codice_fiscale',e.target.value)}/></label><label>Tipo ente<input value={entity.tipo_ente||''} onChange={e=>setField('tipo_ente',e.target.value)}/></label><label>PEC<input type="email" value={entity.pec||''} onChange={e=>setField('pec',e.target.value)}/></label><label>E-mail<input type="email" value={entity.email||''} onChange={e=>setField('email',e.target.value)}/></label><label>Telefono<input value={entity.telefono||''} onChange={e=>setField('telefono',e.target.value)}/></label><label>Palette interfaccia<select value={entity.ui_palette||'blue'} onChange={e=>setField('ui_palette',e.target.value)}><option value="orange">Arancione</option><option value="blue">Blu</option><option value="green">Verde</option><option value="gray">Grigio</option></select></label><label className="checkbox-label"><input type="checkbox" name="ente_attivo" checked={!!entity.attivo} onChange={e=>setField('attivo',e.target.checked)}/> Ente attivo</label><div className="span-2 entity-logo-editor"><div className="entity-logo-preview">{logoPreview?<img src={logoPreview} alt="Anteprima logo"/>:(!removeLogo&&entity.logo_path)?<img src={supabase.storage.from('ente-logos').getPublicUrl(entity.logo_path).data.publicUrl} alt="Logo ente"/>:<div className="entity-logo-placeholder"><Building2 size={28}/><span>Nessun logo</span></div>}</div><div className="entity-logo-controls"><label className="logo-upload-label"><Upload size={16}/><span>{logoFile?'Sostituisci logo':'Carica logo'}</span><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={e=>{setLogoFile(e.target.files?.[0]||null);setRemoveLogo(false)}}/></label><small>PNG, JPG, WEBP o SVG · massimo 2 MB</small>{(entity.logo_path||logoFile)&&<button type="button" className="btn secondary" onClick={()=>{setLogoFile(null);setRemoveLogo(true)}}>Rimuovi logo</button>}</div></div><div className="form-actions span-2"><button type="submit" className="btn primary" disabled={savingEntity}>{savingEntity?'Salvataggio…':'Salva anagrafica ente'}</button></div>{entityMessage&&<div className={'notice '+(entityMessageType==='success'?'success':'warning')}>{entityMessage}</div>}</form></section>}
-   </div>
-   {manage&&<section id="admin-utenti" className="card">
-    <div className="card-head"><div><h2>Utenti registrati</h2><p>Elenco degli utenti autenticati e dei rispettivi ruoli applicativi.</p></div><button className="btn primary" onClick={openNewUser}><Plus size={17}/> Nuovo utente</button></div>
-    {userMessage&&<div className={'notice '+(userMessage.startsWith('Operazione non riuscita')||userMessage.startsWith('Elenco utenti non disponibile')?'warning':'success')}>{userMessage}</div>}
-    {users.length?<table><thead><tr><th>Utente</th><th>E-mail</th><th>Ruolo / ente</th><th>Stato</th><th>Ultimo accesso</th><th>Azioni</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td><strong>{[u.cognome,u.nome].filter(Boolean).join(' ')||'—'}</strong></td><td>{u.email||'—'}</td><td>{u.roles?.map((r:any,i:number)=><div key={i}><span className="badge blue">{r.ruolo}</span>{r.ente&&<span className="table-sub">{r.ente}</span>}</div>)||'—'}</td><td><span className={'badge '+(u.attivo?'green':'red')}>{u.attivo?'Attivo':'Disabilitato'}</span>{u.mfa_attiva!=null&&<span className="table-sub">Verifica in due passaggi: {u.mfa_attiva?'attiva':'non configurata'}</span>}</td><td>{u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString('it-IT'):'Mai'}</td><td><div style={{display:'flex',gap:6}}><button className="icon-btn" title="Modifica utente" onClick={()=>openEditUser(u)}><Pencil size={16}/></button>{u.id!==access[0]?.user_id&&<button className="icon-btn" title="Azzera verifica in due passaggi" aria-label={'Azzera verifica in due passaggi di '+(u.email||'utente')} onClick={()=>setMfaResetUser(u)}><KeyRound size={16} aria-hidden="true"/></button>}{u.id!==access[0]?.user_id&&<button className="icon-btn" title="Elimina utente" onClick={()=>removeUser(u)}><Trash2 size={16}/></button>}</div></td></tr>)}</tbody></table>:<Empty title="Nessun utente registrato" text="Crea il primo utente applicativo."/>}
-   </section>}
-   {mfaResetUser&&<Modal title="Azzera verifica in due passaggi" close={()=>{if(!mfaResetting)setMfaResetUser(null)}}><p>Verrà eliminata l’app di autenticazione associata all’account di <b>{[mfaResetUser.cognome,mfaResetUser.nome].filter(Boolean).join(' ')||mfaResetUser.email}</b> ({mfaResetUser.email}), ad esempio dopo un cambio di telefono.</p><p>Al prossimo accesso, dopo e-mail e password, l’utente dovrà registrare di nuovo l’app di autenticazione inquadrando un nuovo codice QR. Procedi solo dopo averne verificato l’identità. L’operazione è registrata nel registro modifiche.</p><div className="form-actions"><button className="btn secondary" disabled={mfaResetting} onClick={()=>setMfaResetUser(null)}>Annulla</button><button className="btn danger" disabled={mfaResetting} onClick={()=>void resetUserMfa()}>{mfaResetting?'Azzeramento…':'Azzera verifica'}</button></div></Modal>}
-   {userModal&&<Modal title={editingUser?'Modifica utente':'Nuovo utente'} close={()=>{if(!userSaving){setUserModal(false);setEditingUser(null)}}}><form className="form-grid" onSubmit={saveUser}><label>Nome<input name="nome" defaultValue={editingUser?.nome||''}/></label><label>Cognome<input name="cognome" defaultValue={editingUser?.cognome||''}/></label><label className="span-2">E-mail<input name="email" type="email" defaultValue={editingUser?.email||''} required/></label><label>Telefono<input name="telefono" defaultValue={editingUser?.telefono||''}/></label><label>Password<input name="password" type="password" placeholder={editingUser?'Lascia vuoto per non modificarla':'Minimo 8 caratteri'} minLength={8} required={!editingUser}/></label><label>Ente<select name="ente_id" defaultValue={editingUser?.ente_id||currentEnteId} required>{entities.map(e=><option key={e.id} value={e.id}>{e.denominazione}</option>)}</select></label><label>Ruolo<select name="ruolo" defaultValue={editingUser?editingUser.ruolo:'tecnico'}>{editingUser&&<option value="">— nessun ruolo gestionale —</option>}{(superadmin?['superadmin',...managedRoles]:managedRoles).map(r=><option key={r}>{r}</option>)}</select></label><label className="checkbox-label span-2"><input name="attivo" type="checkbox" defaultChecked={editingUser?editingUser.attivo!==false:true}/> Utente attivo</label><div className="form-actions span-2"><button type="button" className="btn secondary" disabled={userSaving} onClick={()=>{setUserModal(false);setEditingUser(null)}}>Annulla</button><button className="btn primary" disabled={userSaving}>{userSaving?'Salvataggio…':editingUser?'Salva modifiche':'Crea utente'}</button></div></form></Modal>}
-   {manage&&<section id="admin-ruoli" className="card"><div className="card-head"><div><h2>Assegna ruolo</h2><p>Disponibile a superadmin e amministratori dell’ente.</p></div><Settings size={20}/></div><form className="form-grid" onSubmit={assign}><label className="span-2">Utente<select value={form.user_id} onChange={e=>setForm({...form,user_id:e.target.value})} required><option value="">Seleziona…</option>{users.map(u=><option key={u.id} value={u.id}>{[u.cognome,u.nome].filter(Boolean).join(' ')} — {u.email||u.id}</option>)}</select></label><label>Ente<select value={form.ente_id} onChange={e=>setForm({...form,ente_id:e.target.value})} required><option value="">Seleziona…</option>{entities.map(e=><option key={e.id} value={e.id}>{e.denominazione}</option>)}</select></label><label>Ruolo<select value={form.ruolo} onChange={e=>setForm({...form,ruolo:e.target.value})}>{(superadmin?['superadmin',...managedRoles]:managedRoles).map(r=><option key={r}>{r}</option>)}</select></label><div className="form-actions span-2"><button className="btn primary">Salva ruolo</button></div></form></section>}
-   {manage&&<section id="admin-permessi-utenti" className="card">
-    <div className="card-head"><div><h2>Privilegi per singolo utente</h2><p>Seleziona un utente per visualizzare i privilegi ereditati dal ruolo e, se necessario, personalizzarli senza modificare il ruolo degli altri utenti.</p></div><UserCog size={20}/></div>
-    <div className="form-grid"><label className="span-2">Utente<select value={selectedPermUser} onChange={e=>selectPermissionUser(e.target.value)}><option value="">Seleziona un utente…</option>{users.map(u=><option key={u.id} value={u.id}>{[u.cognome,u.nome].filter(Boolean).join(' ')||'Utente'} — {u.email||u.id}</option>)}</select></label></div>
-    {selectedPermUser&&<div className="notice info"><strong>{[selectedManagedUser?.cognome,selectedManagedUser?.nome].filter(Boolean).join(' ')||selectedManagedUser?.email||'Utente selezionato'}</strong>{' · '}Ruolo: {selectedUserRoles.length?selectedUserRoles.join(', '):'nessun ruolo'}. Le modifiche qui sotto sono <strong>specifiche del singolo utente</strong>. Se non esiste un override, il valore viene ereditato dal ruolo.</div>}
-    {selectedPermUser&&<div className="table-wrap"><table><thead><tr><th>Risorsa</th><th>Visualizza</th><th>Inserisci</th><th>Modifica</th><th>Elimina</th><th>Documenti</th><th>Origine</th><th>Azioni</th></tr></thead><tbody>
-      {userPermissionResources.map(([resource,label])=>{const inherited=inheritedPermission(resource);const override=userPermRows.find(x=>x.risorsa===resource);const effective=override||inherited;const fields=['can_view','can_create','can_update','can_delete','can_documents'];return <tr key={'user-'+resource}><td><b>{label}</b></td>{fields.map(field=><td key={field}><input type="checkbox" checked={!!effective[field]} onChange={e=>void saveUserPermission(resource,field,e.target.checked)}/></td>)}<td><span className={'badge '+(override?'amber':'gray')}>{override?'Personalizzato':'Ereditato'}</span></td><td>{override&&<button className="btn secondary" onClick={()=>void resetUserResourcePermission(resource)}>Ripristina ruolo</button>}</td></tr>})}
-    </tbody></table></div>}
-    {selectedPermUser&&<div className="form-actions"><button className="btn secondary" onClick={()=>void resetAllUserPermissions()} disabled={!userPermRows.length}><RotateCcw size={15}/> Ripristina tutti i privilegi del ruolo</button></div>}
-   </section>}
-   {manage&&<section id="admin-permessi" className="card"><div className="card-head"><div><h2>Privilegi per tipologia di utente</h2><p>Definisci a livello di ruolo i privilegi su ciascuna risorsa. Le modifiche si applicano a tutti gli utenti che possiedono quel ruolo nell’ente.</p></div><ShieldCheck size={20}/></div><div className="table-wrap"><table><thead><tr><th>Ruolo</th><th>Risorsa</th><th>Visualizza</th><th>Inserisci</th><th>Modifica</th><th>Elimina</th><th>Documenti</th></tr></thead><tbody>{managedRoles.map(role=>rolePermissionResources.map(([resource,label])=>{const p=rolePermRows.find(x=>x.ruolo===role&&x.risorsa===resource)||{ruolo:role,risorsa:resource,can_view:false,can_create:false,can_update:false,can_delete:false,can_documents:false};const saveRolePermission=async(field:string,value:boolean)=>{const payload={ente_id:currentEnteId,ruolo:role,risorsa:resource,[field]:value};const {data,error}=await supabase.from('permessi_ruoli').upsert(payload,{onConflict:'ente_id,ruolo,risorsa'}).select().single();if(error){alert('Salvataggio privilegio non riuscito: '+error.message);return}setRolePermRows(prev=>{const found=prev.some(x=>x.ruolo===role&&x.risorsa===resource);return found?prev.map(x=>x.ruolo===role&&x.risorsa===resource?{...x,...data}:x):[...prev,data]})};return <tr key={role+'-'+resource}><td><b>{role}</b></td><td>{label}</td>{['can_view','can_create','can_update','can_delete','can_documents'].map(field=><td key={field}><input type="checkbox" checked={!!p[field]} onChange={e=>void saveRolePermission(field,e.target.checked)}/></td>)}</tr>}))}</tbody></table></div><div className="notice info">Il superadmin mantiene sempre l’accesso completo. Per gli altri ruoli, i privilegi sono ora centralizzati per tipologia di utente. I presìdi antincendio (estintori, naspi e simili) seguono le due righe dedicate sia nella sezione Impianti antincendio sia in Manutenzioni.</div></section>}
-   {manage&&<section className="card"><div className="card-head"><div><h2>Visibilità del menu per ruolo</h2><p>Determina quali sezioni dell'applicazione sono visibili a ciascun ruolo. Il permesso Visualizza governa anche l'accesso diretto alla relativa pagina.</p></div><Menu size={20}/></div><div className="table-wrap"><table><thead><tr><th>Ruolo</th><th>Voce menu</th><th>Visibile</th></tr></thead><tbody>{managedRoles.map(role=>menuPermissionResources.map(([resource,label])=>{const p=rolePermRows.find(x=>x.ruolo===role&&x.risorsa===resource)||{ruolo:role,risorsa:resource,can_view:false};const saveMenuPermission=async(value:boolean)=>{const payload={ente_id:currentEnteId,ruolo:role,risorsa:resource,can_view:value};const {data,error}=await supabase.from('permessi_ruoli').upsert(payload,{onConflict:'ente_id,ruolo,risorsa'}).select().single();if(error){alert('Salvataggio visibilità menu non riuscito: '+error.message);return}setRolePermRows(prev=>{const found=prev.some(x=>x.ruolo===role&&x.risorsa===resource);return found?prev.map(x=>x.ruolo===role&&x.risorsa===resource?{...x,...data}:x):[...prev,data]})};return <tr key={'menu-'+role+'-'+resource}><td><b>{role}</b></td><td>{label}</td><td><input type="checkbox" checked={!!p.can_view} disabled={role==='superadmin'} onChange={e=>void saveMenuPermission(e.target.checked)}/></td></tr>}))}</tbody></table></div><div className="notice info">La configurazione è per ruolo e per ente. Le voci nascoste non sono accessibili neppure tramite URL diretto.</div></section>}
-   <section className="card admin-oauth"><div className="card-head"><div><h2>Microsoft / Azure</h2><p>Provider OAuth configurabile in Supabase Auth.</p></div><ShieldCheck size={20}/></div><code>https://cuaxulqyrhosqbfaympv.supabase.co/auth/v1/callback</code></section></>}
-   </section>
-   {manage&&currentEnteId&&<BuildingPermissionsPanel enteId={currentEnteId} users={users} buildings={buildings}/>}
-   <section id="admin-audit" className="admin-section-group"><div className="admin-section-header accordion-trigger" role="button" tabIndex={0} aria-expanded={!!openAdminSections.audit} onClick={()=>toggleAdminSection('audit')} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleAdminSection('audit')}}}><div><span className="eyebrow">5 · Controllo</span><h2>Registro modifiche</h2><p>Tracciamento delle ultime operazioni effettuate sul sistema.</p></div><div className="accordion-icon"><History size={22}/><ChevronDown size={18} className={openAdminSections.audit?'is-open':''}/></div></div>{openAdminSections.audit&&<div className="card">
-    <div className="card-head"><div><h2>Ultime 100 operazioni</h2><p>Modifiche registrate sull'intervento e sui relativi dati. Il registro è in sola aggiunta e non può essere modificato o cancellato.</p></div><History size={20}/></div>
-    {auditRows.length?<table><thead><tr><th>Data</th><th>Azione</th><th>Tabella</th><th>Record</th><th>Utente</th></tr></thead><tbody>{auditRows.map(x=><tr key={x.id}><td>{new Date(x.timestamp).toLocaleString('it-IT')}</td><td><span className="badge blue">{x.azione}</span></td><td>{x.tabella}</td><td>{x.record_id||'—'}</td><td>{users.find(u=>u.id===x.user_id)?.email||x.user_id||'Sistema'}</td></tr>)}</tbody></table>:<Empty title="Nessuna modifica registrata" text="Le modifiche future verranno tracciate automaticamente."/>}
-   </div>}</section>
- </PageHead>
-}
 function MaintenancePage({access,refresh,setRefresh,initialBuildingId,canOpenFire}:{access:Access[];refresh:number;setRefresh:(x:number)=>void;initialBuildingId?:string|null;canOpenFire?:boolean}){const [buildings,setBuildings]=useState<Building[]>([]);const [selectedBuilding,setSelectedBuilding]=useState(initialBuildingId||'');const [systems,setSystems]=useState<MaintenanceSystem[]>([]);const [systemValues,setSystemValues]=useState<any[]>([]);const [events,setEvents]=useState<MaintenanceEvent[]>([]);const [types,setTypes]=useState<any[]>([]);const [attributes,setAttributes]=useState<any[]>([]);const [q,setQ]=useState('');const [systemQ,setSystemQ]=useState('');const [systemCategoryFilter,setSystemCategoryFilter]=useState('all');const [selectedSystemId,setSelectedSystemId]=useState('');const [showBuildings,setShowBuildings]=useState(false);const detailRef=useRef<HTMLElement>(null);const [systemStatusFilter,setSystemStatusFilter]=useState('all');const [showSystem,setShowSystem]=useState(false);const [editingSystem,setEditingSystem]=useState<MaintenanceSystem|null>(null);const [thermalMatricole,setThermalMatricole]=useState<any[]>([]);const [showEvent,setShowEvent]=useState(false);const [editingEvent,setEditingEvent]=useState<MaintenanceEvent|null>(null);const [newEventSystemId,setNewEventSystemId]=useState('');const [message,setMessage]=useState('');const systemPerm=useResourcePermissions(access,'impianti');const maintenancePerm=useResourcePermissions(access,'manutenzioni');const fireSystemPerm=useResourcePermissions(access,'antincendio');const fireMaintenancePerm=useResourcePermissions(access,'antincendio_manutenzioni');const enteId=access[0]?.ente_id;const canViewSystems=systemPerm.can_view||fireSystemPerm.can_view;const canCreate=systemPerm.can_create||fireSystemPerm.can_create;
  // I presìdi antincendio seguono i privilegi dedicati, gli altri impianti quelli generali.
  const permFor=(s:MaintenanceSystem)=>isFireType(s.tipo)?fireSystemPerm:systemPerm;const eventPermFor=(impiantoId:string|null)=>{const s=systems.find(x=>x.id===impiantoId);return s&&isFireType(s.tipo)?fireMaintenancePerm:maintenancePerm};const formTypes=types.filter(t=>{const p=isFireType(t.codice)?fireSystemPerm:systemPerm;return editingSystem?p.can_update||String(t.codice).toLowerCase()===editingSystem.tipo.toLowerCase():p.can_create});

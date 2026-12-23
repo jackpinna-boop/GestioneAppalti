@@ -35,6 +35,25 @@ async function mainHeading(page) {
   return (await h.innerText()).trim()
 }
 
+// Sottosezioni di Amministrazione nell'ordine del menu interno -> indirizzo (#/amministrazione/<id>).
+const ADMIN_SECTIONS = [
+  ['Panoramica', ''], ['Anagrafica ente', 'ente'], ['Dashboard della Home', 'dashboard'],
+  ['Utenti e ruoli', 'utenti'], ['Privilegi per ruolo', 'privilegi-ruolo'], ['Privilegi per utente', 'privilegi-utente'], ['Permessi per edificio', 'permessi-edificio'],
+  ['Tipologie di impianto', 'impianti'], ['Ambiti delle richieste', 'ambiti'], ['Scuole e delegati', 'scuole'],
+  ['Registro modifiche', 'registro'], ['Accesso e sistema', 'sistema'],
+]
+
+async function adminTitle(page) {
+  const h = page.locator('main.main .adm-content h2').first()
+  await h.waitFor()
+  return (await h.innerText()).trim()
+}
+
+// Testo della sottosezione aperta, esclusa la testata comune (titolo e descrizione).
+async function adminBody(page) {
+  return page.locator('main.main .adm-content').evaluate((root) => [...root.children].filter((x) => !x.matches('.adm-section-head')).map((x) => x.innerText).join('\n').trim())
+}
+
 async function login(page, email, password = PASSWORD) {
   await page.getByPlaceholder('nome@ente.it').fill(email)
   await page.locator('input[type=password]').fill(password)
@@ -321,10 +340,9 @@ export const tests = [
 
   t('F5 amministrazione: risorse antincendio nella matrice dei privilegi', async ({ page, base, expect }) => {
     const log = await installSupabaseMock(page, { user: USERS.admin_ente, roles: ['admin_ente'] })
-    await open(page, base, 'amministrazione')
-    await page.locator('#admin-accessi .accordion-trigger').click()
-    const row = page.locator('#admin-permessi tbody tr').filter({ hasText: 'manutentore' }).filter({ hasText: 'Impianti antincendio' })
-    await row.locator('input').nth(1).click()
+    await open(page, base, 'amministrazione/privilegi-ruolo')
+    await page.getByRole('button', { name: 'Manutentore', exact: true }).click()
+    await page.locator('#admin-permessi').getByLabel('Impianti antincendio: Inserisci').click()
     await settle(page)
     const w = JSON.parse(log.writes.find((x) => x.table === 'permessi_ruoli').body)
     expect(w.risorsa === 'antincendio' && w.ruolo === 'manutentore' && w.can_create === true, 'Privilegio antincendio non salvato')
@@ -381,19 +399,65 @@ export const tests = [
   t('B6 superadmin: amministrazione apre tutte le sezioni', async ({ page, base, expect }) => {
     await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
     await open(page, base, 'amministrazione')
-    await mainHeading(page)
-    const toggles = await page.locator('main.main button[aria-expanded="false"], main.main .admin-section-toggle').all()
-    for (const b of toggles) { await b.click().catch(() => {}); await settle(page) }
-    const text = await page.locator('main.main').innerText()
-    expect(text.length > 200, 'Pagina amministrazione vuota')
+    expect(await mainHeading(page) === 'Amministrazione', 'Titolo della pagina inatteso')
+    const items = page.getByRole('navigation', { name: 'Sezioni di Amministrazione' }).getByRole('button')
+    const labels = (await items.allInnerTexts()).map((s) => s.trim())
+    expect(JSON.stringify(labels) === JSON.stringify(ADMIN_SECTIONS.map(([l]) => l)), 'Sottosezioni nel menu interno: attese ' + ADMIN_SECTIONS.map(([l]) => l).join(', ') + '; ottenute ' + labels.join(', '))
+    const problems = []
+    // La prima voce (Panoramica) è già aperta: la si visita per ultima, così ogni voce comporta un cambio di sezione.
+    for (const [label, id] of [...ADMIN_SECTIONS.slice(1), ADMIN_SECTIONS[0]]) {
+      await items.filter({ hasText: label }).click()
+      await settle(page)
+      const title = await adminTitle(page)
+      if (title !== label) problems.push(`${label}: titolo "${title}"`)
+      if (!new URL(page.url()).hash.endsWith('#/amministrazione' + (id ? '/' + id : ''))) problems.push(`${label}: indirizzo ${page.url()}`)
+      // Alcune sottosezioni sono caricate a richiesta: si attende il contenuto prima di giudicarlo vuoto.
+      let body = await adminBody(page)
+      for (let i = 0; i < 20 && body.length < 40; i++) { await page.waitForTimeout(100); body = await adminBody(page) }
+      if (body.length < 40) problems.push(`${label}: contenuto vuoto ("${body}")`)
+    }
+    expect(!problems.length, 'Sottosezioni non corrette: ' + problems.join(' | '))
   }),
+
+  t('B13 amministrazione: indirizzo diretto a una sottosezione, ricarica e Indietro', async ({ page, base, expect }) => {
+    await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
+    await open(page, base, 'amministrazione/registro')
+    expect(await adminTitle(page) === 'Registro modifiche', 'Indirizzo diretto alla sottosezione non rispettato')
+    await page.locator('#admin-audit').getByRole('button', { name: /Modifica.*Interventi/ }).click()
+    const details = await page.locator('#admin-audit').innerText()
+    expect(details.includes('programmato') && details.includes('esecuzione'), 'Valori precedente e nuovo non mostrati')
+    await page.reload(); await settle(page)
+    expect(await adminTitle(page) === 'Registro modifiche', 'La ricarica deve mantenere la sottosezione')
+    await page.getByRole('navigation', { name: 'Sezioni di Amministrazione' }).getByRole('button', { name: 'Accesso e sistema' }).click()
+    await settle(page)
+    expect(await adminTitle(page) === 'Accesso e sistema', 'Il menu interno non cambia sottosezione')
+    await page.goBack(); await settle(page)
+    expect(await adminTitle(page) === 'Registro modifiche', 'Indietro deve riportare alla sottosezione precedente')
+    expect(page.url().endsWith('#/amministrazione/registro'), 'Indirizzo dopo Indietro: ' + page.url())
+  }),
+
+  t('B14 amministrazione su smartphone: menu a tendina e nessuno scorrimento orizzontale', async ({ page, base, expect }) => {
+    await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
+    await open(page, base, 'amministrazione')
+    expect(!(await page.getByRole('navigation', { name: 'Sezioni di Amministrazione' }).count()), 'Su smartphone il menu laterale interno non deve essere visibile')
+    const select = page.getByRole('combobox', { name: 'Sezione', exact: true })
+    const problems = []
+    for (const [label] of [...ADMIN_SECTIONS.slice(1), ADMIN_SECTIONS[0]]) {
+      await select.selectOption({ label })
+      await settle(page)
+      const title = await adminTitle(page)
+      if (title !== label) problems.push(`${label}: titolo "${title}"`)
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      if (overflow > 0) problems.push(`${label}: scorrimento orizzontale di ${overflow}px`)
+    }
+    expect(!problems.length, problems.join(' | '))
+  }, { viewport: { width: 390, height: 844 } }),
 
   t('B9 Scuole e delegati: elenco istituti con gli edifici non ancora associati', async ({ page, base, expect }) => {
     await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
-    await open(page, base, 'amministrazione')
-    await mainHeading(page)
+    await open(page, base, 'amministrazione/scuole')
+    expect(await adminTitle(page) === 'Scuole e delegati', 'Sottosezione Scuole e delegati non aperta')
     const select = page.locator('label', { hasText: 'Istituto disponibile nella sezione Edifici' }).locator('select')
-    if (!(await select.count())) { const t = page.locator('main.main button', { hasText: /Scuole e delegati|Portale Scuola/ }).first(); if (await t.count()) { await t.click(); await settle(page) } }
     await select.waitFor()
     const opts = (await select.locator('option').allInnerTexts()).slice(1)
     expect(opts.some((o) => o.includes('Olivetti')), 'L\'edificio non associato (Olivetti) deve essere proposto, opzioni: ' + opts.join(' | '))
@@ -402,10 +466,9 @@ export const tests = [
 
   t('B11 permessi per edificio: assegnazione a un tecnico', async ({ page, base, expect }) => {
     const log = await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
-    await open(page, base, 'amministrazione')
-    await mainHeading(page)
-    await page.getByRole('heading', { name: 'Permessi per edificio' }).waitFor()
+    await open(page, base, 'amministrazione/permessi-edificio')
     const panel = page.locator('#admin-permessi-edifici')
+    await panel.getByRole('heading', { name: 'Permessi per edificio' }).waitFor()
     const userSelect = panel.locator('label', { hasText: 'Utente' }).locator('select')
     const options = await userSelect.locator('option').allInnerTexts()
     expect(!options.some((o) => /Admin ente|Superadmin/.test(o)), 'Superadmin e admin ente non devono essere proposti: ' + options.join(' | '))
@@ -633,8 +696,7 @@ export const tests = [
 
   t('B8 amministrazione: azzeramento della verifica in due passaggi di un utente', async ({ page, base, expect }) => {
     const log = await installSupabaseMock(page, { user: USERS.admin_ente, roles: ['admin_ente'] })
-    await open(page, base, 'amministrazione')
-    await page.locator('#admin-accessi .admin-section-header').click()
+    await open(page, base, 'amministrazione/utenti')
     const row = page.locator('#admin-utenti tr', { hasText: USERS.tecnico.email })
     await row.waitFor()
     expect((await row.innerText()).includes('Verifica in due passaggi: attiva'), 'Stato della verifica in due passaggi non mostrato')
@@ -706,8 +768,7 @@ export const tests = [
     await open(page, base, 'richieste')
     await confirm(page.locator('main.main').getByRole('button', { name: 'Elimina', exact: true }).first())
     expect(removed().includes('richieste_intervento'), 'Richiesta non cancellata')
-    await open(page, base, 'amministrazione')
-    await page.locator('#admin-accessi .admin-section-header').click()
+    await open(page, base, 'amministrazione/utenti')
     await confirm(page.locator('#admin-utenti tr', { hasText: USERS.tecnico.email }).getByTitle('Elimina utente'))
     expect(log.functions.some((b) => b.action === 'delete' && b.user_id === USERS.tecnico.id), 'Utente non cancellato')
   }),
