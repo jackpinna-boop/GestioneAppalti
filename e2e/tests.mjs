@@ -9,7 +9,7 @@ const PASSWORD = 'Password-Demo-1'
 // Voci di menu del gestionale -> risorsa della matrice permessi_ruoli.
 const MENU = [
   ['Dashboard', 'dashboard'], ['Edifici', 'edifici'], ['Richieste di intervento', 'richieste'], ['Lavori e servizi', 'interventi'],
-  ['Fascicoli', 'fascicoli'], ['Report', 'report'], ['Manutenzioni', 'manutenzioni'], ['Amministrazione', 'amministrazione'],
+  ['Fascicoli', 'fascicoli'], ['Report', 'report'], ['Manutenzioni', 'manutenzioni'], ['Impianti antincendio', 'antincendio'], ['Amministrazione', 'amministrazione'],
   ['Importazione impianti', 'import_impianti'], ['Importazione interventi', 'import_impianti'],
 ]
 const expectedMenu = (ruolo) => MENU.filter(([, r]) => ROLE_MATRIX[ruolo]?.[r]?.includes('v')).map(([l]) => l)
@@ -243,6 +243,136 @@ export const tests = [
     await page.getByRole('dialog').getByRole('button', { name: new RegExp(edifici[1].codice_edificio) }).click()
     await detail.getByRole('heading', { name: 'Rete idranti' }).waitFor()
     expect(await items.count() === 2, 'Cambio edificio non applicato')
+  }),
+
+  t('F1 impianti antincendio: presìdi di tutti gli edifici, filtri, controlli e documenti', async ({ page, base, expect }) => {
+    const log = await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
+    await open(page, base, 'dashboard')
+    await page.locator('aside.sidebar').getByRole('button', { name: 'Impianti antincendio' }).click()
+    const items = page.locator('.system-browser-items button')
+    const detail = page.locator('.system-detail')
+    await items.first().waitFor()
+    expect(await items.count() === 2, 'Attesi i soli 2 presìdi antincendio')
+    await page.getByLabel('Tipologia').selectOption({ label: 'Estintori' })
+    await detail.getByRole('heading', { name: 'Estintori piano terra' }).waitFor()
+    await detail.getByText('12', { exact: true }).waitFor()
+    await detail.getByText('Controllo semestrale estintori').waitFor()
+    // Registrazione di un controllo: edificio ricavato dal presidio.
+    await detail.getByRole('button', { name: 'Registra controllo' }).click()
+    const dlg = page.getByRole('dialog')
+    await dlg.getByLabel('Descrizione').fill('Sostituzione estintore')
+    await dlg.getByRole('button', { name: 'Registra manutenzione' }).click()
+    await dlg.waitFor({ state: 'detached' })
+    const ev = JSON.parse(log.writes.find((w) => w.table === 'manutenzioni').body)
+    expect(ev.edificio_id === edifici[2].id && ev.impianto_id, 'Controllo non collegato a presidio ed edificio')
+    // Documento: il percorso determina i privilegi applicati dal database.
+    await detail.getByRole('button', { name: 'Carica documento' }).click()
+    await dlg.locator('input[type=file]').setInputFiles({ name: 'rapporto.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })
+    await dlg.getByRole('button', { name: 'Carica documento' }).click()
+    await dlg.waitFor({ state: 'detached' })
+    const doc = JSON.parse(log.writes.find((w) => w.table === 'manutenzione_documenti').body)
+    expect(doc.url.startsWith(edifici[2].id + '/antincendio/'), 'Percorso del documento errato: ' + doc.url)
+    await page.getByRole('button', { name: /^Controlli e manutenzioni/ }).click()
+    await page.getByRole('cell', { name: 'Estintori piano terra' }).waitFor()
+    await page.getByRole('button', { name: /^Documenti/ }).click()
+    await page.getByText('Nessun documento', { exact: true }).waitFor()
+  }),
+
+  t('F2 impianti antincendio: stesse caratteristiche modificabili dalle due sezioni, tipologia invariata', async ({ page, base, expect }) => {
+    const log = await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
+    const detail = page.locator('.system-detail')
+    const dlg = page.getByRole('dialog')
+    for (const hash of ['antincendio', 'manutenzioni/' + edifici[2].id]) {
+      log.writes.length = 0
+      await open(page, base, hash)
+      await page.locator('.system-browser-items button').filter({ hasText: 'Estintori piano terra' }).click()
+      await detail.getByRole('button', { name: 'Modifica' }).click()
+      await page.waitForTimeout(300)
+      await dlg.getByLabel('Numero di estintori').fill('14')
+      await dlg.getByRole('button', { name: 'Salva modifiche' }).click()
+      await dlg.waitFor({ state: 'detached' })
+      const system = JSON.parse(log.writes.find((w) => w.table === 'impianti_manutentivi').body)
+      expect(system.tipo === 'antincendio_estintori', `Tipologia cambiata da ${hash}: ${system.tipo}`)
+      expect(system.conformita === true, 'Conformità azzerata dal salvataggio da ' + hash)
+      expect(log.writes.some((w) => w.table === 'valori_attributi_impianto' && JSON.parse(w.body).valore === '14'), 'Caratteristica non salvata da ' + hash)
+    }
+    await detail.getByRole('button', { name: 'Apri in Impianti antincendio' }).click()
+    await page.getByRole('heading', { level: 1, name: 'Impianti antincendio' }).waitFor()
+    await detail.getByRole('heading', { name: 'Estintori piano terra' }).waitFor()
+    // Eliminazione: serve la password, come in tutto il gestionale.
+    log.writes.length = 0
+    await detail.getByRole('button', { name: 'Elimina' }).click()
+    const del = page.getByRole('dialog', { name: 'Conferma cancellazione' })
+    await del.getByRole('button', { name: 'Annulla' }).click()
+    expect(!log.writes.length, 'Eliminazione eseguita senza password')
+    await detail.getByRole('button', { name: 'Elimina' }).click()
+    await del.locator('input[type=password]').fill(PASSWORD)
+    await del.getByRole('button', { name: 'Conferma cancellazione' }).click()
+    await del.waitFor({ state: 'detached' })
+    await settle(page)
+    expect(log.writes.some((w) => w.method === 'DELETE' && w.table === 'impianti_manutentivi'), 'Presidio non eliminato')
+  }),
+
+  t('F6 matricole di estintori e idranti: inserimento dalle due sezioni e ricerca', async ({ page, base, expect }) => {
+    const log = await installSupabaseMock(page, { user: USERS.superadmin, roles: ['superadmin'] })
+    const detail = page.locator('.system-detail')
+    const dlg = page.getByRole('dialog')
+    for (const hash of ['antincendio', 'manutenzioni/' + edifici[2].id]) {
+      log.writes.length = 0
+      await open(page, base, hash)
+      await page.locator('.system-browser-items button').filter({ hasText: 'Estintori piano terra' }).click()
+      await detail.getByText(/EST-0452/).first().waitFor({ state: 'attached' })
+      await detail.getByRole('button', { name: 'Modifica' }).click()
+      await dlg.getByLabel('Matricola 2', { exact: true }).waitFor()
+      await dlg.getByRole('button', { name: 'Rimuovi riga 1' }).click()
+      await dlg.getByRole('button', { name: 'Aggiungi matricola' }).click()
+      await dlg.getByLabel('Matricola 2', { exact: true }).fill(' EST-0999 ')
+      await dlg.getByRole('button', { name: 'Aggiungi matricola' }).click()
+      await dlg.getByRole('button', { name: 'Salva modifiche' }).click()
+      await dlg.waitFor({ state: 'detached' })
+      const saved = log.writes.filter((w) => w.table === 'valori_attributi_impianto').map((w) => JSON.parse(w.body).valore)
+      expect(saved.includes('EST-0452\tAula 3\nEST-0999\t'), `Matricole non salvate da ${hash}: ${JSON.stringify(saved)}`)
+    }
+    await open(page, base, 'antincendio')
+    await page.locator('.system-browser-items button').first().waitFor()
+    await page.getByLabel('Cerca').fill('est-0452')
+    await detail.getByRole('heading', { name: 'Estintori piano terra' }).waitFor()
+    expect(await page.locator('.system-browser-items button').count() === 1, 'Ricerca per matricola non applicata')
+  }),
+
+  t('F3 privilegi antincendio: valgono in entrambe le sezioni, separati dagli altri impianti', async ({ page, base, expect }) => {
+    const names = async () => (await page.locator('.system-detail-actions button').allInnerTexts()).map((x) => x.trim())
+    // Tecnico con gli impianti in modifica ma i presìdi in sola lettura.
+    await installSupabaseMock(page, { user: USERS.tecnico, roles: ['tecnico'], matrix: { tecnico: { antincendio: 'v', antincendio_manutenzioni: 'v' } } })
+    await open(page, base, 'antincendio')
+    await page.locator('.system-browser-items button').first().waitFor()
+    expect(!(await names()).some((x) => /Modifica|Registra|Carica|Elimina/.test(x)), 'Azioni non consentite nella sezione antincendio')
+    expect(!(await page.getByRole('button', { name: 'Nuovo presidio' }).count()), 'Nuovo presidio non deve comparire')
+    await open(page, base, 'manutenzioni/' + edifici[1].id)
+    await page.locator('.system-browser-items button').filter({ hasText: 'Rete idranti' }).click()
+    expect(!(await names()).some((x) => /Modifica|Inserisci/.test(x)), 'In Manutenzioni il presidio deve restare in sola lettura')
+    await page.locator('.system-browser-items button').filter({ hasText: 'Impianto FV' }).click()
+    expect((await names()).includes('Modifica'), 'Gli altri impianti devono restare modificabili')
+    await page.getByRole('button', { name: 'Nuovo impianto' }).click()
+    const options = await page.getByRole('dialog').getByLabel('Tipologia').locator('option').allInnerTexts()
+    expect(!options.some((x) => /Antincendio/.test(x)), 'Tipologie antincendio proposte senza privilegio')
+  }),
+
+  t('F4 privilegi antincendio: sezione nascosta e non raggiungibile senza Visualizza', async ({ page, base, expect }) => {
+    await installSupabaseMock(page, { user: USERS.tecnico, roles: ['tecnico'], matrix: { tecnico: { antincendio: '', antincendio_manutenzioni: '' } } })
+    await open(page, base, 'antincendio')
+    expect(!(await menuLabels(page)).includes('Impianti antincendio'), 'Voce di menu visibile senza privilegio')
+    expect(await mainHeading(page) === 'Dashboard', 'Pagina raggiungibile senza privilegio')
+  }),
+
+  t('F5 amministrazione: risorse antincendio nella matrice dei privilegi', async ({ page, base, expect }) => {
+    const log = await installSupabaseMock(page, { user: USERS.admin_ente, roles: ['admin_ente'] })
+    await open(page, base, 'amministrazione/privilegi-ruolo')
+    await page.getByRole('button', { name: 'Manutentore', exact: true }).click()
+    await page.locator('#admin-permessi').getByLabel('Impianti antincendio: Inserisci').click()
+    await settle(page)
+    const w = JSON.parse(log.writes.find((x) => x.table === 'permessi_ruoli').body)
+    expect(w.risorsa === 'antincendio' && w.ruolo === 'manutentore' && w.can_create === true, 'Privilegio antincendio non salvato')
   }),
 
   t('B4 superadmin: elenco e scheda intervento con tutte le schede', async ({ page, base, expect }) => {

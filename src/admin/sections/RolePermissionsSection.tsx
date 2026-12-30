@@ -161,7 +161,7 @@ export default function RolePermissionsSection({ data }: { data: AdminData }) {
         <p className="access-hint">Il superadmin ({roleLabel('superadmin')}) mantiene sempre l’accesso completo e non è configurabile.</p>
       </Panel>
 
-      <Panel id="admin-permessi" flush title="Privilegi operativi" description={<>Operazioni consentite al ruolo <strong>{roleLabel(role)}</strong> su ciascuna risorsa.</>}>
+      <Panel id="admin-permessi" flush title="Privilegi operativi" description={<>Operazioni consentite al ruolo <strong>{roleLabel(role)}</strong> su ciascuna risorsa. I presìdi antincendio (estintori, naspi e simili) seguono le due righe dedicate, sia in Impianti antincendio sia in Manutenzioni.</>}>
         {content(
           <PermissionMatrix
             label={`Privilegi operativi del ruolo ${roleLabel(role)}`}

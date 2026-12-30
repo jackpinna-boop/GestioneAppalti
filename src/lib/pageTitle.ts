@@ -13,6 +13,7 @@ const TITLES: Record<string, string> = {
   'import-interventi': 'Importazione interventi',
   manutenzioni: 'Manutenzioni',
   'manutenzioni-scadenze': 'Scadenze manutenzioni',
+  antincendio: 'Impianti antincendio',
   privacy: 'Informativa privacy',
 }
 
