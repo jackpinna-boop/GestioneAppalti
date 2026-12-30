@@ -209,6 +209,7 @@ body{background:var(--psi-bg);color:var(--psi-text)}
 .tabs button{color:#596e79}
 .tabs button:hover{color:var(--psi-navy)}
 .tabs button.active{background:var(--psi-navy)}
+.tabs button.active:hover{color:#fff}
 th{background:#eef4f6;color:#596e79;border-bottom-color:#d6e1e5}
 td{color:#344b59;border-bottom-color:#e6edef}
 .clickable:hover td{background:#f2f8fa}
