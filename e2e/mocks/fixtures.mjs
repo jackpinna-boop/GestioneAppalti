@@ -142,7 +142,7 @@ const P = 'v', MATRIX = {
   manutentore: { dashboard: P, edifici: P, impianti: 'vu', manutenzioni: 'vcuo', richieste: 'vu' },
   siservizi: { dashboard: P, edifici: P, fascicoli: P, impianti: P, interventi: P, manutenzioni: 'vcuo', richieste: 'vu' },
 }
-// Migrazione 20261223110000: i privilegi antincendio partono da quelli di impianti e manutenzioni.
+// Migrazione 20261230100221: i privilegi antincendio partono da quelli di impianti e manutenzioni.
 for (const m of Object.values(MATRIX)) { m.antincendio = m.impianti; m.antincendio_manutenzioni = m.manutenzioni }
 export const ROLE_MATRIX = MATRIX
 let pid = 0
