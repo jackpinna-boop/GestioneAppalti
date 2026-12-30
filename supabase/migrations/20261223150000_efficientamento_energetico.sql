@@ -1,5 +1,5 @@
 -- Servizio Efficientamento Energetico e Transizione Ecologica.
--- Da applicare DOPO 20261223110000_impianti_antincendio.sql: riscrive le policy dei file
+-- Da applicare DOPO 20261230100221_impianti_antincendio.sql: riscrive le policy dei file
 -- definite lì e sostituisce il vincolo sulle tipologie.
 --
 -- 1. Tipologie: opzione "impianto energetico", sei tipologie nuove, caratteristiche mancanti.
