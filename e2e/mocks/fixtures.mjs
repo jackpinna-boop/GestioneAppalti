@@ -66,7 +66,7 @@ export const impianti_termici_matricole = [
   { id: '00000000-0000-4000-8000-0000000cc001', impianto_id: I(1), matricola_inail: 'INAIL-DEMO-1', potenza_kw: 116, vigente: true, tipo_matricola: 'vigente', note: null, created_at: ts, updated_at: ts },
 ]
 
-// Sezione Efficientamento energetico (migrazione 20261223150000).
+// Sezione Efficientamento energetico (migrazione 20261230101349).
 const EN = (gruppo, n) => `00000000-0000-4000-8000-0000002${gruppo}${String(n).padStart(4, '0')}`
 const fornitura = (n, edificio, vettore, codice, extra = {}) => ({ id: EN(1, n), ente_id: ENTE_ID, edificio_id: edificio, vettore, codice, denominazione: null, fornitore: 'Fornitore demo', numero_contratto: null, potenza_impegnata_kw: null, data_inizio: '2025-01-01', data_scadenza: null, attiva: true, note: null, created_at: ts, updated_at: ts, ...extra })
 export const energia_forniture = [
@@ -179,7 +179,7 @@ const P = 'v', MATRIX = {
 }
 // Migrazione 20261230100221: i privilegi antincendio partono da quelli di impianti e manutenzioni.
 for (const m of Object.values(MATRIX)) { m.antincendio = m.impianti; m.antincendio_manutenzioni = m.manutenzioni }
-// Migrazione 20261223150000: manutentore e SiServizi partono senza accesso all'energia.
+// Migrazione 20261230101349: manutentore e SiServizi partono senza accesso all'energia.
 const ENERGIA = { admin_ente: 'vcudoa', rup: 'vo', tecnico: 'vcuo', amministrativo: 'vcu', direttore_lavori: P, auditor: P, consultatore: P }
 for (const [r, m] of Object.entries(MATRIX)) m.energia = ENERGIA[r] || ''
 export const ROLE_MATRIX = MATRIX
